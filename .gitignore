@@ -1,0 +1,11 @@
+models/merve.glb
+models/merve.glb.js
+tools/build_merve.py
+tools/fixglb.py
+.dbg.html
+models/enes.glb
+models/enes.glb.js
+tools/build_enes.py
+models/sinem.glb
+models/sinem.glb.js
+tools/build_sinem.py
