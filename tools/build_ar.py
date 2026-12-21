@@ -1,11 +1,10 @@
-"""101 Okey 3D'nin AR sürümünü üretir: ar/index.html.
-Orijinal oyuna (101 Okey 3D.html) dokunmaz; onu okur, AR eklerini yapıp ar/ klasörüne yazar.
+"""101 Okey'in "masada elle oyna" sürümünü üretir: ar/index.html.
+Orijinal oyuna (101 Okey 3D.html) dokunmaz; onu okur, el kipi eklerini yapıp ar/ klasörüne yazar.
 Orijinal oyunda bir şey değişince yeniden çalıştır:  python3 tools/build_ar.py
 
-İki kip:
-- WebXR (Android Chrome): kamera masayı tanır, sanal masa gerçek masaya oturur; ıstaka ve düğmeler kameranın üstünde (dom-overlay).
-- Kamera kipi (iPhone vb.): arka kamera arka planda, sanal masa üstüne çizilir, jiroskopla döner.
-Her ikisi de güvenli bağlantı (https) ister."""
+Kurulum: telefon bir tutucuda, kamerası gerçek masaya bakar. Ekranda kamera görüntüsü, masanın üstünde
+perspektifle çizilmiş ıstaka, deste, atılan taşlar ve perler. Eller MediaPipe ile algılanır:
+baş ve işaret parmağını birleştirmek (çimdik) = taşı tutmak. Sayfa https ister (kamera izni için)."""
 import os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,135 +22,196 @@ def rep(a, b, n=1):
 
 
 CSS = r"""
-/* ---------- AR ---------- */
-#arbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
-#arbar .in,#arbar .xr,#arbar .cm{display:none}#arst{font-size:13px;opacity:.9}
-body.ar #arbar .in{display:inline-block}body.ar #arbar .out{display:none}
-body.ar:not(.xr) #arbar .xr,body.ar:not(.cam) #arbar .cm{display:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;display:none;background:#000}
-html.ar,body.ar{background:transparent!important}body.ar{padding:0}body.ar::before{display:none}
-body.ar.cam #cv{display:block}
-body.ar main{position:fixed;inset:0;max-width:none;display:flex;flex-direction:column;pointer-events:none;
-padding:calc(env(safe-area-inset-top,0px) + 6px) 8px calc(env(safe-area-inset-bottom,0px) + 6px);overflow:hidden}
-body.ar main>*{pointer-events:auto}
-body.ar #scene{position:fixed;inset:0;height:auto;border-radius:0;background:transparent;z-index:-1}
-body.ar.xr #scene canvas{visibility:hidden}
-body.ar h1,body.ar details,body.ar #es,body.ar #rs,body.ar #s1,body.ar #s2{display:none}
-body.ar #info{background:rgba(0,0,0,.5);border-radius:8px;padding:3px 8px;margin:0;font-size:12px}
-body.ar #info .t{width:26px;height:36px;font-size:14px}
-body.ar #arbar{margin:4px 0}body.ar #arbar button{padding:6px 10px;font-size:13px}
-body.ar #arst{background:rgba(0,0,0,.5);padding:3px 8px;border-radius:8px}
-body.ar #msg{background:rgba(10,36,23,.82);font-size:13px;margin:4px 0;padding:6px 10px}
-body.ar .box{background:rgba(10,36,23,.72);max-height:17vh;overflow:auto;margin:0;padding:6px}
-body.ar .box h2{display:none}
-body.ar #calc{margin:auto 0 4px;background:rgba(0,0,0,.5);border-radius:8px;padding:3px 8px;font-size:12px;align-self:flex-start}
-body.ar #rack{gap:6px 2px;padding:6px;opacity:.96}
-body.ar #btns{margin:4px 0 0;gap:4px}body.ar #btns button{padding:7px 9px;font-size:12px}
+/* ---------- masada elle oyna ---------- */
+#hand0{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}#hand0 span{font-size:13px;opacity:.85}
+#hm{position:fixed;inset:0;z-index:30;display:none;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#hm.on{display:block}body.hand{overflow:hidden}
+#hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#hv.mir{transform:scaleX(-1)}
+#pl{position:absolute;left:0;top:0;width:1000px;height:700px;transform-origin:0 0;pointer-events:none}
+#hc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pl .z{position:absolute;border:4px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(0,0,0,.28);color:#fff;
+font:700 26px Georgia,serif;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#pl .z.go{border-color:#f1c94b;background:rgba(241,201,75,.22);box-shadow:0 0 24px #f1c94b88}
+#pl .z.hov{border-color:#fff;background:rgba(255,255,255,.3)}
+#pl .z small{font-size:18px;font-weight:400;opacity:.9}
+#pl .rk{position:absolute;left:8px;top:518px;width:984px;height:182px;border-radius:14px;background:linear-gradient(#7a4e27,#4e3118);opacity:.92;box-shadow:0 8px 18px #0009,inset 0 3px 8px #0008}
+#pl .rk::after{content:"";position:absolute;left:0;right:0;top:86px;height:6px;background:#3b2412}
+#pl .pt{position:absolute;width:58px;height:78px;background:linear-gradient(#f9f3e2,#ebe0c4);border-radius:8px;border-bottom:7px solid #bfae80;
+font:700 38px Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 8px #0007;line-height:1}
+#pl .pt i{font-style:normal;font-size:16px;height:16px}
+#pl .pt.r{color:#c0281f}#pl .pt.k{color:#1d1d1d}#pl .pt.b{color:#1558b0}#pl .pt.y{color:#c97a00}#pl .pt.f{border:2px dashed #888;border-bottom:7px solid #bfae80}
+#pl .pt.vg{border-bottom-color:#2e9b4f}#pl .pt.vp{border-bottom-color:#f1c94b}
+#pl .pt.sel{transform:translateY(-14px);outline:5px solid #f1c94b}
+#pl .pt.new{outline:5px solid #ffd84a;box-shadow:0 0 22px 6px #ffd84acc}
+#pl .pt.s{position:relative;width:32px;height:44px;font-size:21px;border-bottom-width:4px;border-radius:5px;margin:1px}#pl .pt.s i{font-size:10px;height:10px}
+#pl .pt.dr{z-index:9;transform:scale(1.15);box-shadow:0 18px 26px #000a;opacity:.95}
+#pl .pt.hid{opacity:.25}
+#plm{position:absolute;left:20px;top:165px;width:960px;height:275px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow:hidden}
+#plm .pm{display:flex;align-items:center;padding:4px 6px;border-radius:10px;background:rgba(0,0,0,.35);border:3px solid transparent}
+#plm .pm.hov{border-color:#f1c94b;background:rgba(241,201,75,.3)}#plm .pm em{color:#fff;font:14px Georgia;margin-left:4px;opacity:.85}
+#plm .no{color:#fff;font:22px Georgia;opacity:.7;padding:10px}
+#pl .pb{position:absolute;top:452px;height:56px;width:226px;border-radius:12px;background:rgba(241,201,75,.88);color:#2a2100;font:700 24px Georgia,serif;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px #0007}
+#pl .pb.hov{background:#fff}
+#hhud{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#hhud>div{align-self:flex-start;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;max-width:54%}
+#hhud b.on{color:#f1c94b}
+#hbar{position:absolute;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);max-width:45%;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#hbar button{padding:7px 10px;font-size:13px;background:rgba(0,0,0,.6);color:#fff;border:1px solid #fff8}
+#hcal{position:absolute;inset:0;display:none;background:rgba(0,0,0,.25)}#hcal.on{display:block}
+#hcal p{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 16px;border-radius:10px;text-align:center;max-width:86%;font-size:15px}
+#hcal i{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #f1c94b;background:#f1c94b55;font:700 13px/22px Georgia;color:#fff;text-align:center;font-style:normal}
 """
 
-AR_JS = r"""
-/* ---------- AR kipi ---------- */
-const AR={on:'',s:.07,placed:0,yaw:0,p:null,q0:null};
-AR.init=o=>Object.assign(AR,o);
-const arSt=t=>{$('#arst').textContent=t};
-AR.env=on=>{const{R,xs,ENV}=AR;ENV.forEach(o=>o.visible=!on);xs.background=on?null:AR.bg;xs.fog=on?null:AR.fog;R.setClearAlpha(on?0:1);
-document.documentElement.classList.toggle('ar',!!on);document.body.classList.toggle('ar',!!on);document.body.classList.toggle('xr',on=='xr');document.body.classList.toggle('cam',on=='cam');
-if(!on){R.clippingPlanes=[];AR.sc.visible=true;AR.sc.scale.setScalar(1);AR.sc.position.set(0,0,0);AR.sc.rotation.set(0,0,0);AR.ret.visible=false;AR.shadow(1)}
-setTimeout(AR.fit,50)};
-/* ışığın gölge kamerası ölçekle birlikte küçülsün */
-AR.shadow=k=>{const c=AR.spot.shadow.camera;c.near=4*k;c.far=30*k;c.updateProjectionMatrix()};
-AR.start=async()=>{if(!AR.R){arSt('3B sahne yüklenemedi.');return}
-if(!isSecureContext){arSt('AR için sayfa https ile açılmalı (ör. GitHub Pages).');return}
-let xr=false;try{xr=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'))}catch(e){}
-try{xr?await AR.startXR():await AR.startCam()}catch(e){console.error(e);arSt('AR başlatılamadı: '+(e.message||e));AR.stop()}};
-/* --- WebXR: masa yüzeyini bul, sanal masayı oraya oturt --- */
-AR.startXR=async()=>{const{R}=AR,root=document.querySelector('main');
-const ss=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root}});
-AR.on='xr';AR.ss=ss;AR.placed=0;AR.env('xr');AR.sc.visible=false;
-R.xr.setReferenceSpaceType('local');await R.xr.setSession(ss);
-AR.hts=await ss.requestHitTestSource({space:await ss.requestReferenceSpace('viewer')});
-ss.addEventListener('end',()=>{AR.hts=null;AR.ss=null;if(AR.on=='xr'){AR.on='';AR.env(0)}arSt('AR kapandı.')});
-ss.addEventListener('select',()=>{if(!AR.placed)AR.place()});
-arSt('Telefonu masaya doğrult; sarı halka masanın ortasına gelince dokun ya da "Buraya yerleştir"e bas.')};
-/* düğmelere ve ıstakaya dokunmak masayı yerleştirmesin */
-document.querySelector('main').addEventListener('beforexrselect',e=>{if(e.target.closest('button,#rack,.box,#df,#win,#info,#msg,#calc'))e.preventDefault()});
-AR.tick=frame=>{if(AR.on!='xr'||!frame||!AR.hts)return;const res=frame.getHitTestResults(AR.hts);
-if(res.length){const pose=res[0].getPose(AR.R.xr.getReferenceSpace());AR.ret.matrix.fromArray(pose.transform.matrix);AR.ret.visible=!AR.placed;AR.has=1}else{AR.ret.visible=false;AR.has=0}};
-AR.place=()=>{const{R,sc,cam,TOP,THREE}=AR;
-if(AR.on!='xr')return;if(!AR.has&&!AR.p){arSt('Henüz masa yüzeyi bulunamadı: telefonu yavaşça gezdir.');return}
-if(AR.has){const p=new THREE.Vector3().setFromMatrixPosition(AR.ret.matrix),c=new THREE.Vector3().setFromMatrixPosition(R.xr.getCamera(cam).matrixWorld);
-AR.p=p;AR.yaw=Math.atan2(c.x-p.x,c.z-p.z)}
-const p=AR.p,k=AR.s;sc.scale.setScalar(k);sc.rotation.set(0,AR.yaw,0);sc.position.set(p.x,p.y-TOP*k,p.z);sc.visible=true;AR.placed=1;AR.ret.visible=false;
-R.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),-(p.y-.004))];AR.shadow(k);
-arSt('Masa yerleşti. Büyüt/Küçült ile boyunu ayarla; yerini değiştirmek için "Yeniden yerleştir".')};
-AR.again=()=>{if(AR.on!='xr')return;AR.placed=0;AR.p=null;AR.sc.visible=false;arSt('Yeni yeri göster; halka çıkınca dokun.')};
-AR.size=f=>{AR.s=Math.min(.25,Math.max(.03,AR.s*f));if(AR.on=='xr'&&AR.placed)AR.place();if(AR.on=='cam')AR.camZoom*=1/f};
-/* --- kamera kipi: arka kamera arkada, sanal masa önde, jiroskopla döner --- */
-AR.startCam=async()=>{
-if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
-if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('bu tarayıcı kameraya erişemiyor');
-const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-const v=$('#cv');v.srcObject=st;AR.st=st;await v.play().catch(()=>{});
-if(THREE.DeviceOrientationControls&&!AR.dc)AR.dc=new THREE.DeviceOrientationControls(new THREE.Object3D());
-AR.q0=null;AR.camZoom=1;AR.on='cam';AR.env('cam');
-AR.R.clippingPlanes=[new AR.THREE.Plane(new AR.THREE.Vector3(0,1,0),-(AR.TOP-.05))];
-arSt('Telefonu masaya doğrult ve "Ortala"ya bas. Sanal masa telefonun dönüşünü takip eder.')};
-AR.center=()=>{AR.q0=null};
-AR.gyro=(cam,P,L)=>{const z=AR.camZoom||1;cam.position.set(L.x+(P.x-L.x)*z,L.y+(P.y-L.y)*z,L.z+(P.z-L.z)*z);cam.lookAt(L);
-const dc=AR.dc;if(!dc)return;dc.update();if(!dc.deviceOrientation||dc.deviceOrientation.alpha==null)return;
-const q=dc.object.quaternion;if(!AR.q0){AR.q0=q.clone();return}
-cam.quaternion.multiply(AR.q0.clone().invert().multiply(q))};
-AR.stop=()=>{if(AR.ss){AR.ss.end().catch(()=>{})}if(AR.st){AR.st.getTracks().forEach(t=>t.stop());AR.st=null;$('#cv').srcObject=null}
-AR.on='';if(AR.R)AR.env(0);arSt('')};
-/* hangi kameradan bakılıyor: etiketlerin yeri için */
-AR.pc=cam=>{if(AR.on=='xr'&&AR.R.xr.isPresenting){const c=AR.R.xr.getCamera(cam);return c.cameras&&c.cameras[0]||c}return cam};
-$('#ar1').onclick=AR.start;$('#ar2').onclick=AR.place;$('#ar3').onclick=AR.again;$('#ar4').onclick=()=>AR.size(1/1.15);$('#ar5').onclick=()=>AR.size(1.15);
-$('#ar6').onclick=AR.center;$('#ar0').onclick=AR.stop;
+HAND_JS = r"""
+/* ---------- masada elle oyna: kamera + perspektifli ıstaka + el algılama ---------- */
+var HAND={on:0};
+(()=>{
+const PW=1000,PH=700,MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
+MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const DEF=[[.16,.36],[.84,.36],[.98,.96],[.02,.96]];
+let cal=JSON.parse(localStorage.getItem('okey101cal')||'null')||DEF,facing=localStorage.getItem('okey101cam')||'user';
+const hm=document.createElement('div');hm.id='hm';
+hm.innerHTML=`<video id="hv" playsinline muted autoplay></video><div id="pl"></div><canvas id="hc"></canvas>
+<div id="hhud"><div id="hmsg"></div><div id="hpl"></div><div id="hst"></div></div>
+<div id="hcal"><p></p></div>
+<div id="hbar"><button id="hk">Köşeleri ayarla</button><button id="hf">Kamerayı çevir</button><button id="hd">📒 Defter</button><button id="hx">✕ Çık</button></div>`;
+document.body.appendChild(hm);
+const q=s=>hm.querySelector(s),video=q('#hv'),pl=q('#pl'),cv=q('#hc'),cx=cv.getContext('2d'),st=t=>{q('#hst').textContent=t;q('#hst').style.display=t?'':'none'};
+let Hm=null,Hi=null,lm=null,stream=null,raf=0,calMode=0,calPts=[];
+/* --- düzlem dönüşümü (homografi): masadaki 4 köşe ↔ 1000x700 oyun alanı --- */
+function homog(src,dst){const A=[],b=[];
+for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[b[i],b[m]]=[b[m],b[i]];
+for(let r=0;r<8;r++){if(r==i)continue;const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+return[...b.map((v,i)=>v/A[i][i]),1]}
+const app=(h,x,y)=>{const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+const PC=[[0,0],[PW,0],[PW,PH],[0,PH]];
+function setPlane(){const W=hm.clientWidth,H=hm.clientHeight,pts=cal.map(([x,y])=>[x*W,y*H]);Hm=homog(PC,pts);Hi=homog(pts,PC);const h=Hm;
+pl.style.transform=`matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,${h[8]})`;
+cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio}
+addEventListener('resize',()=>HAND.on&&setPlane());
+/* --- oyun alanı yerleşimi (düzlem birimleri) --- */
+const ZN={left:[20,20,170,132],deck:[415,20,170,132],at:[810,20,170,132]},
+BT=[['ac','Aç / indir',20],['mk','Per yap',265],['s3','Akıllı diz',510],['nw','Yeni el',755]];
+const inR=(p,[x,y,w,h])=>p[0]>=x&&p[0]<=x+w&&p[1]>=y&&p[1]<=y+h;
+const slotXY=i=>[24+(i%15)*64,526+(i<15?0:1)*88];
+const slotAt=p=>{if(p[1]<516||p[1]>712||p[0]<12||p[0]>990)return-1;const c=Math.min(14,Math.max(0,Math.floor((p[0]-24)/64))),r=p[1]<611?0:1;return r*15+c};
+const meldAt=p=>{const box=q('#plm');if(!box)return-1;for(const el of box.querySelectorAll('.pm')){const x=20+el.offsetLeft,y=165+el.offsetTop;
+if(inR(p,[x,y,el.offsetWidth,el.offsetHeight]))return+el.dataset.k}return-1};
+const zoneAt=p=>{for(const k in ZN)if(inR(p,ZN[k]))return k;for(const[k,,x]of BT)if(inR(p,[x,452,226,56]))return'b-'+k;return''};
+const pt=(t,cls='',sty='')=>`<div class="pt ${C[t.c]} ${t.fake?'f':''} ${cls}" style="${sty}" data-id="${t.id}"><i>${W(t)?'★':t.fake?'◈':''}</i>${t.n}</div>`;
+let drag=null,hovK='';
+HAND.draw=()=>{if(!HAND.on||!G)return;const g=G,draw=!g.turn&&!g.over&&g.phase=='draw',play=!g.turn&&!g.over&&g.phase=='play',e=ev();
+const top=d=>d.length?pt(d[d.length-1],'s'):'<small>boş</small>';
+let h=`<div class="z ${draw&&g.d[3].length?'go':''}" id="z-left" style="left:20px;top:20px;width:170px;height:132px"><small>${NM[3]} attı</small>${top(g.d[3])}</div>`+
+`<div class="z ${draw?'go':''}" id="z-deck" style="left:415px;top:20px;width:170px;height:132px">Deste<small>${g.deck.length} taş · okey ${pt({c:g.ok.c,n:g.ok.n,id:'x'},'s')}</small></div>`+
+`<div class="z ${play?'go':''}" id="z-at" style="left:810px;top:20px;width:170px;height:132px">AT<small>${g.d[0].length?'son: ':''}</small>${g.d[0].length?pt(g.d[0][g.d[0].length-1],'s'):''}</div>`;
+h+='<div id="plm">'+(g.table.length?g.table.map((m,k)=>`<div class="pm" data-k="${k}">${m.ts.map(t=>pt(t,'s')).join('')}<em>${NM[m.o]}</em></div>`).join(''):'<div class="no">Masada per yok</div>')+'</div>';
+h+=BT.map(([k,l,x])=>`<div class="pb" id="b-${k}" style="left:${x}px">${l}</div>`).join('');
+h+='<div class="rk"></div>';
+g.rack.forEach((t,i)=>{if(!t)return;const[x,y]=slotXY(i);
+h+=pt(t,(g.sel.has(t.id)?'sel ':'')+(e.vg.has(t.id)?'vg ':e.vp.has(t.id)?'vp ':'')+(g.hl&&g.hl.id==t.id&&performance.now()-g.hl.t<4000?'new ':'')+(drag&&drag.t===t&&drag.mv?'hid':''),`left:${x}px;top:${y}px`)});
+if(drag&&drag.mv)h+=pt(drag.t,'dr',`left:${drag.p[0]-29}px;top:${drag.p[1]-39}px`);
+pl.innerHTML=h;
+q('#hmsg').textContent=$('#msg').textContent;
+q('#hpl').innerHTML=[0,1,2,3].map(i=>`<b class="${g.turn==i&&!g.over?'on':''}">${g.turn==i&&!g.over?'▶ ':''}${NM[i]}</b> ${i?g.h[i].length+' taş':''}${g.pr[i]?' · çift':g.op[i]?' · açtı':''}`).join(' &nbsp; ')+
+` &nbsp;·&nbsp; Ceza: ${ES?'Biz '+TS()[0]+' · Onlar '+TS()[1]:S.join(' / ')}`;
+hover(hovK)};
+function hover(k){hovK=k;pl.querySelectorAll('.hov').forEach(x=>x.classList.remove('hov'));if(!k)return;
+const el=k.startsWith('m')?pl.querySelector(`.pm[data-k="${k.slice(1)}"]`):pl.querySelector('#'+(k.startsWith('b-')?k:'z-'+k));el&&el.classList.add('hov')}
+/* --- tutma / bırakma (el çimdiği ya da dokunma aynı yoldan) --- */
+function grab(p){const i=slotAt(p);
+if(i>=0&&G.rack[i]){drag={t:G.rack[i],from:i,p0:p,p,mv:0};return}
+const z=zoneAt(p);
+if(z=='deck')doDeck();else if(z=='left')doDisc();else if(z.startsWith('b-')){const b=$('#'+z.slice(2));b&&b.click()}
+else{const k=meldAt(p);if(k>=0&&G.sel.size)addMeld(k,selT())}}
+function moveTo(p){let k='';if(drag){drag.p=p;if(!drag.mv&&Math.hypot(p[0]-drag.p0[0],p[1]-drag.p0[1])>22)drag.mv=1;
+if(drag.mv){const el=pl.querySelector('.pt.dr');if(el){el.style.left=p[0]-29+'px';el.style.top=p[1]-39+'px'}else HAND.draw()}
+const z=zoneAt(p);k=z=='at'?'at':(meldAt(p)>=0?'m'+meldAt(p):'')}
+else{const z=zoneAt(p);k=z&&z!='at'?z:''}
+if(k!==hovK)hover(k)}
+function drop(p){const d=drag;drag=null;if(!d){HAND.draw();return}const t=d.t;
+if(!d.mv){G.sel.has(t.id)?G.sel.delete(t.id):G.sel.add(t.id);render();return}
+const i=slotAt(p),z=zoneAt(p),k=meldAt(p);
+if(i>=0){const a=G.rack.indexOf(t);if(a>=0&&a!=i){[G.rack[a],G.rack[i]]=[G.rack[i],G.rack[a]]}render();return}
+if(z=='at'){if(can()&&G.phase=='play')doDiscard(t);else{G.msg=G.turn?'Sıra sende değil.':'Önce desteden ya da soldan taş çek.';render()}return}
+if(k>=0){addMeld(k,G.sel.has(t.id)?selT():[t]);return}
+render()}
+/* --- ekrana dokunarak da oynanır (el algılanmazsa ya da denemek için) --- */
+let tp=null;
+hm.addEventListener('pointerdown',e=>{if(e.target.closest('#hbar'))return;e.preventDefault();
+if(calMode){calTap(e);return}tp=e.pointerId;grab(app(Hi,e.clientX,e.clientY))});
+hm.addEventListener('pointermove',e=>{if(tp===e.pointerId)moveTo(app(Hi,e.clientX,e.clientY))});
+hm.addEventListener('pointerup',e=>{if(tp===e.pointerId){tp=null;drop(app(Hi,e.clientX,e.clientY))}});
+/* --- köşe ayarı --- */
+const CN4=['sol üst','sağ üst','sağ alt','sol alt'];
+function calStart(){calMode=1;calPts=[];const c=q('#hcal');c.classList.add('on');c.querySelectorAll('i').forEach(x=>x.remove());
+c.querySelector('p').innerHTML=`Masada oynayacağın alanın köşelerine ekranda sırayla dokun:<br><b>${CN4[0]}</b> → ${CN4.slice(1).join(' → ')}<br><small>Istaka alt kenara (sana yakın tarafa) gelir.</small>`}
+function calTap(e){const W=hm.clientWidth,H=hm.clientHeight,c=q('#hcal');calPts.push([e.clientX/W,e.clientY/H]);
+const m=document.createElement('i');m.textContent=calPts.length;m.style.left=e.clientX+'px';m.style.top=e.clientY+'px';c.appendChild(m);
+if(calPts.length<4){c.querySelector('p').innerHTML=`Şimdi <b>${CN4[calPts.length]}</b> köşe`;return}
+cal=calPts;localStorage.setItem('okey101cal',JSON.stringify(cal));calMode=0;c.classList.remove('on');setPlane();HAND.draw()}
+/* --- kamera ve el algılama --- */
+async function openCam(){if(stream)stream.getTracks().forEach(t=>t.stop());
+stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+video.srcObject=stream;video.classList.toggle('mir',facing=='user');await video.play().catch(()=>{})}
+async function loadLM(){if(lm)return;const m=await import(MP+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(MP+'/wasm');
+const o=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+try{lm=await m.HandLandmarker.createFromOptions(fs,o('GPU'))}catch(e){lm=await m.HandLandmarker.createFromOptions(fs,o('CPU'))}}
+const v2s=(x,y)=>{const vw=video.videoWidth,vh=video.videoHeight,W=hm.clientWidth,H=hm.clientHeight,k=Math.max(W/vw,H/vh);
+if(facing=='user')x=1-x;return[(W-vw*k)/2+x*vw*k,(H-vh*k)/2+y*vh*k]};
+/* her el: çimdik durumu (kararlı olsun diye iki eşik ve kısa gecikme) */
+let hs=[],lastT=-1;
+function frame(){raf=requestAnimationFrame(frame);const W=hm.clientWidth,H=hm.clientHeight,dp=devicePixelRatio;cx.setTransform(dp,0,0,dp,0,0);cx.clearRect(0,0,W,H);
+if(!lm||video.readyState<2||!video.videoWidth)return;const now=performance.now();if(now<=lastT)return;lastT=now;
+let res;try{res=lm.detectForVideo(video,now)}catch(e){return}
+const cur=(res.landmarks||[]).map(L=>{const P=i=>v2s(L[i].x,L[i].y),th=P(4),ix=P(8),wr=P(0),mc=P(9),sz=Math.hypot(wr[0]-mc[0],wr[1]-mc[1])||1;
+return{th,ix,pts:L.map((_,i)=>P(i)),r:Math.hypot(th[0]-ix[0],th[1]-ix[1])/sz,m:[(th[0]+ix[0])/2,(th[1]+ix[1])/2]}});
+/* önceki karedeki ellerle eşleştir (en yakın) */
+const nx=cur.map(c=>{let b=null,bd=1e9;for(const h of hs){const d=Math.hypot(h.m[0]-c.m[0],h.m[1]-c.m[1]);if(d<bd&&!h.used){bd=d;b=h}}
+if(b&&bd<W*.25){b.used=1;return Object.assign(b,c,{lost:0})}return Object.assign(c,{pin:0,cnt:0,lost:0})});
+hs.forEach(h=>{if(!h.used&&h.pin){h.lost++;if(h.lost<8)nx.push(h);else if(h.own){h.own=0;drop(app(Hi,...h.m))}}delete h.used});
+hs=nx;hs.forEach(h=>delete h.used);
+for(const h of hs){if(h.lost)continue;
+if(!h.pin){h.cnt=h.r<.33?h.cnt+1:0;if(h.cnt>=2){h.pin=1;h.cnt=0;if(!drag&&tp==null){h.own=1;grab(app(Hi,...h.m))}}}
+else{h.cnt=h.r>.5?h.cnt+1:0;if(h.cnt>=2){h.pin=0;h.cnt=0;if(h.own){h.own=0;drop(app(Hi,...h.m))}}}
+if(h.own)moveTo(app(Hi,...h.m));else if(!drag&&tp==null)moveTo(app(Hi,...h.m));
+/* çizim: iskelet ve imleç */
+cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();
+for(const ch of[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]]){ch.forEach((k,j)=>j?cx.lineTo(...h.pts[k]):cx.moveTo(...h.pts[k]))}cx.stroke();
+cx.fillStyle=h.pin?'#f1c94b':'rgba(255,255,255,.85)';cx.beginPath();cx.arc(...h.m,h.pin?13:9,0,7);cx.fill();
+cx.strokeStyle='#000a';cx.lineWidth=2;cx.stroke()}}
+HAND.start=async()=>{if(!isSecureContext){alert('Kamera için sayfa https ile açılmalı (ör. https://rks020.github.io/101/ar/).');return}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('Bu tarayıcı kameraya erişemiyor.');return}
+HAND.on=1;hm.classList.add('on');document.body.classList.add('hand');setPlane();HAND.draw();
+try{st('Kamera açılıyor…');await openCam();setPlane();st('El algılama yükleniyor (ilk seferde ~10 MB)…');await loadLM();
+st(localStorage.getItem('okey101cal')?'':'İpucu: önce "Köşeleri ayarla" ile oyun alanını masana oturt.');cancelAnimationFrame(raf);frame();
+if(!localStorage.getItem('okey101cal'))calStart()}
+catch(e){console.error(e);st('Başlatılamadı: '+(e.message||e)+' · Ekrana dokunarak da oynayabilirsin.')}};
+HAND.stop=()=>{HAND.on=0;cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;
+hm.classList.remove('on');document.body.classList.remove('hand');drag=null;render()};
+HAND.p2s=(x,y)=>app(Hm,x,y);/* test ve hata ayıklama için: oyun alanı noktası → ekran */
+q('#hx').onclick=HAND.stop;q('#hk').onclick=calStart;q('#hd').onclick=()=>$('#df1').click();
+q('#hf').onclick=async()=>{facing=facing=='user'?'environment':'user';localStorage.setItem('okey101cam',facing);try{await openCam();setPlane()}catch(e){st('Kamera değiştirilemedi.')}};
+$('#hs').onclick=HAND.start;
+})();
 """
 
-# başlık ve açıklama
-rep("<title>101 Okey 3D</title>", "<title>101 Okey AR</title>")
-rep("<h1>101 Okey</h1>", "<h1>101 Okey · AR</h1>")
-# kişisel modeller üst klasörde
-for n in ("merve", "sinem", "enes"):
-    rep(f'<script src="models/{n}.glb.js"></script>', f'<script src="../models/{n}.glb.js"></script>')
-rep("SRC=f=>['models/'+f,", "SRC=f=>['../models/'+f,")
-rep('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>',
-    '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>\n'
-    '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/DeviceOrientationControls.js"></script>')
-# stil ve arayüz
-rep("</style></head><body><main>", CSS + "</style></head><body><video id=\"cv\" playsinline muted autoplay></video><main>")
+rep("<title>101 Okey 3D</title>", "<title>101 Okey · Masada elle</title>")
+rep("<h1>101 Okey</h1>", "<h1>101 Okey · Masada elle oyna</h1>")
+# 3B sahne ve kişisel modeller bu sürümde yüklenmez: telefon gücü el algılamaya kalsın
+for tag in ('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>',
+            '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>',
+            '<script src="models/merve.glb.js"></script>', '<script src="models/sinem.glb.js"></script>',
+            '<script src="models/enes.glb.js"></script>'):
+    rep(tag + "\n", "")
+rep("</style></head>", CSS + "</style></head>")
 rep('<div id="info"></div>',
-    '<div id="info"></div>\n<div id="arbar"><button id="ar1" class="out">📷 AR\'da oyna</button>'
-    '<button id="ar2" class="in xr">Buraya yerleştir</button><button id="ar3" class="in xr g">Yeniden yerleştir</button>'
-    '<button id="ar6" class="in cm g">Ortala</button><button id="ar4" class="in g">Küçült</button><button id="ar5" class="in g">Büyüt</button>'
-    '<button id="ar0" class="in g">AR\'dan çık</button><span id="arst">Telefonda aç, "AR\'da oyna"ya bas ve kamerayı masaya doğrult.</span></div>')
-# AR'da sahne tüm ekran: bir taşı arayüzün dışına (kameranın üstüne) bırakmak = atmak
-rep("const inScene=e=>{",
-    "const inScene=e=>{if(document.body.classList.contains('ar')){const d=document.querySelector('#rack .t.drag');if(d)d.style.visibility='hidden';"
-    "const s=document.elementFromPoint(e.clientX,e.clientY);if(d)d.style.visibility='';return!!(s&&s.closest('#scene'))}")
-# 3B: saydam çizici, WebXR açık, sahne dış sahnenin içinde (yerleştirmek için taşınır/ölçeklenir)
-rep("R=new THREE.WebGLRenderer({antialias:true});", "R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.xr.enabled=true;")
-rep("const sc=new THREE.Scene();sc.background=new THREE.Color(0x1c130d);sc.fog=new THREE.Fog(0x1c130d,32,75);",
-    "const sc=new THREE.Scene(),xs=new THREE.Scene(),ENV=[];xs.add(sc);xs.background=new THREE.Color(0x1c130d);xs.fog=new THREE.Fog(0x1c130d,32,75);")
-rep("floor.rotation.x=-PI/2;sc.add(floor);", "floor.rotation.x=-PI/2;sc.add(floor);ENV.push(floor);")
-rep("room.position.y=16.99;sc.add(room);", "room.position.y=16.99;sc.add(room);ENV.push(room);")
-rep("rug.position.y=.02;sc.add(rug);", "rug.position.y=.02;sc.add(rug);ENV.push(rug);")
-rep("shade.position.y=20.4;sc.add(shade);", "shade.position.y=20.4;sc.add(shade);ENV.push(shade);")
-rep("bulb.position.y=19.9;sc.add(bulb);", "bulb.position.y=19.9;sc.add(bulb);ENV.push(bulb);")
-rep("cord.position.y=28;sc.add(cord)}", "cord.position.y=28;sc.add(cord);ENV.push(cord)}")
-rep("T={up:sync,meldAt(cx,cy){", "T={up:sync,meldAt(cx,cy){if(AR.on=='xr')return null;")
-# döngü: setAnimationLoop (WebXR'da da çalışır)
-rep("(function loop(now){requestAnimationFrame(loop);", "R.setAnimationLoop((now,frame)=>{")
-rep("cam.position.set(camP.x+(SPD<1?0:Math.sin(now/5200)*.35),camP.y+(SPD<1?0:Math.sin(now/3700)*.12),camP.z);cam.lookAt(camL);\nR.render(sc,cam);",
-    "if(AR.on=='cam')AR.gyro(cam,camP,camL);else{cam.position.set(camP.x+(SPD<1?0:Math.sin(now/5200)*.35),camP.y+(SPD<1?0:Math.sin(now/3700)*.12),camP.z);cam.lookAt(camL)}\n"
-    "AR.tick(frame);R.render(xs,cam);const PC=AR.pc(cam);")
-rep("a.head.localToWorld(V(0,2.35,0))).project(cam);", "a.head.localToWorld(V(0,2.35,0))).project(PC);l.style.display=p.z>1||(AR.on=='xr'&&!AR.placed)?'none':'';")
-rep("l.style.top=cl((1-p.y)/2*H2,26,H2-4)+'px'})})(0);",
-    "l.style.top=cl((1-p.y)/2*H2,26,H2-4)+'px'})});\n"
-    "{const ret=new THREE.Mesh(new THREE.RingGeometry(.07,.09,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0xf1c94b}));ret.matrixAutoUpdate=false;ret.visible=false;xs.add(ret);\n"
-    "AR.init({R,sc,xs,cam,ENV,spot,TOP,THREE,ret,fit,bg:xs.background,fog:xs.fog})}")
-rep("const up3=()=>T&&T.up();", AR_JS + "const up3=()=>T&&T.up();")
+    '<div id="info"></div>\n<div id="hand0"><button id="hs">✋ Masada elle oyna</button>'
+    '<span>Telefonu tutucuya koy, kamerası masaya ve ellerine baksın. Baş ve işaret parmağını birleştir (çimdik): taşı tut, sürükle, bırak.</span></div>')
+# her ekran güncellemesinde masadaki çizim de yenilensin
+rep("function render(){", "function render(){if(window.HAND&&HAND.on)HAND.draw();")
+rep("const up3=()=>T&&T.up();", HAND_JS + "const up3=()=>T&&T.up();")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, "w", encoding="utf-8").write(s)
 print("yazıldı:", OUT, len(s))
