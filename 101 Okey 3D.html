@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>101 Okey 3D</title>
+<meta name="claude:search" content="Tarayıcıda oynanan üç boyutlu 101 Okey oyunu. Masada karşılıklı oturan üç bilgisayar rakibe karşı oynarsın; oyuncular elleriyle desteden taş çeker, istakalarını dizer, per indirir ve taş atar. Taşlarını rafında sürükleyerek dizer, 101 puanla ya da çiftle açar, joker alır ve puan tablosunu takip edersin.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#17402c;--panel:#0f3222;--txt:#f5f0e1;--tile:#f7f0dc;--edge:#bfae80;--r:#c0281f;--k:#1d1d1d;--b:#1558b0;--y:#c97a00;--acc:#f1c94b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10301f;--panel:#0a2417}}
+:root[data-theme="dark"]{--bg:#10301f;--panel:#0a2417}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 Georgia,"Times New Roman",serif;min-height:100vh;padding:8px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+main{max-width:1100px;margin:0 auto}
+h1{font-size:21px;margin:0 0 4px}
+#info{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.sb{margin-left:auto;font-size:13px}
+#scene{position:relative;height:clamp(320px,62vh,640px);background:#1a120c;border-radius:8px;overflow:hidden}
+#scene canvas{display:block;width:100%;height:100%}
+.lab{position:absolute;left:0;top:0;background:rgba(0,0,0,.6);padding:3px 9px;border-radius:12px;font-size:12px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%);will-change:left,top}
+.lab.on{outline:2px solid var(--acc);background:rgba(60,45,0,.75)}
+#msg{background:var(--panel);padding:8px 12px;border-left:4px solid var(--acc);margin:6px 0}
+.t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:38px;height:52px;background:var(--tile);border:1px solid var(--edge);border-bottom-width:4px;border-radius:5px;margin:1px;font:700 20px Georgia,serif;user-select:none;position:relative}
+.t i{font-style:normal;font-size:11px;height:12px;line-height:12px}
+.t.r{color:var(--r)}.t.k{color:var(--k)}.t.b{color:var(--b)}.t.y{color:var(--y)}
+.t.w i{color:#b8860b;font-size:13px}.t.f{border-style:dashed}
+.t.s{width:28px;height:40px;font-size:15px}
+.box{background:var(--panel);padding:8px;margin:6px 0;border-radius:6px}
+.box h2{font-size:13px;margin:0 0 4px;font-weight:700;opacity:.85}
+#table{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+.m{background:rgba(0,0,0,.28);padding:2px 5px;border-radius:6px;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap}
+.m.pr{outline:1px dashed var(--acc)}.m small{margin-left:4px;opacity:.85;font-size:11px}
+#calc{margin:6px 0;font-size:14px}
+#rack{display:grid;grid-template-columns:repeat(15,1fr);gap:10px 3px;padding:10px 8px;background:linear-gradient(#6b4423,#4e3118);border-radius:8px;box-shadow:inset 0 3px 8px #0008}
+.sl{aspect-ratio:38/54;border-radius:5px;background:rgba(0,0,0,.22)}
+#rack .t{width:100%;height:100%;margin:0;font-size:clamp(12px,3.5vw,22px);cursor:grab;touch-action:none;border-bottom-width:3px}
+#rack .t.sel{transform:translateY(-8px);outline:3px solid var(--acc)}
+#rack .t.vg{border-bottom-color:#2e9b4f;border-bottom-width:5px}
+#rack .t.vp{border-bottom-color:var(--acc);border-bottom-width:5px}
+#rack .t.drag{z-index:5;box-shadow:0 10px 18px #000a;cursor:grabbing}
+#scene.drop{outline:3px dashed var(--acc);outline-offset:-3px}
+#scene canvas.pt{cursor:pointer}
+#pv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);max-width:94%;background:rgba(10,20,14,.92);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;z-index:5;display:none;font-size:13px}
+#pv .hd{display:flex;align-items:center;gap:8px;margin-bottom:4px}#pv .hd b{flex:1}#pv .x{padding:2px 9px;font-size:16px}
+#pv .ts{display:flex;flex-wrap:wrap;gap:1px}#pv .t.last{outline:3px solid var(--acc);outline-offset:1px}#pv button{padding:5px 10px;font-size:13px}
+#btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button{font:600 14px Georgia,serif;padding:8px 12px;background:var(--acc);color:#2a2100;border:0;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}button.g{background:transparent;color:var(--txt);border:1px solid var(--edge)}
+button:focus-visible{outline:3px solid #fff}
+details{font-size:13px;opacity:.92;margin-top:8px}
+</style></head><body><main>
+<h1>101 Okey</h1>
+<div id="info"></div>
+<div id="scene"><div class="lab" id="l1"></div><div class="lab" id="l2"></div><div class="lab" id="l3"></div><div id="pv"></div></div>
+<div id="msg"></div>
+<div class="box"><h2>Masadaki perler. Açtıysan taşı seçip perin üstüne bas; joker almak için perdeki ★ taşına bas.</h2><div id="table"></div></div>
+<div id="calc"></div>
+<div id="rack"></div>
+<div id="btns">
+<button id="dk">Desteden çek</button><button id="dc">Soldan taşı al</button>
+<button id="ac">Perleri indir / Aç</button><button id="mk" class="g">Seçileni per yap</button>
+<button id="at">Seçili taşı at</button>
+<button id="s1" class="g">Renge diz</button><button id="s2" class="g">Sayıya diz</button><button id="s3" class="g">Akıllı diz</button>
+<button id="nw" class="g">Yeni el</button><button id="rs" class="g">Maçı sıfırla</button>
+</div>
+<details><summary>Kurallar</summary>
+<p>Taşları rafında sürükleyip istediğin yere bırak (dolu yere bırakırsan yer değiştirirler). Perleri yan yana diz ve perler arasında en az bir boş göz bırak; geçerli perlerin altı yeşil, çiftlerin altı sarı olur, toplam puan rafın üstünde görünür. Açmak için perlerin toplamı en az 101 olmalı ya da en az 5 çifti olmalı (aynı renk ve sayıdan iki taş, okey her taşın yerine geçer). Çiftle açan sadece çift indirebilir, perlere taş ekleyemez; çiftle bitirirsen herkesin cezası iki katı olur. Elini açmamışsan atılan taşı ancak onunla açabiliyorsan alabilirsin ve o turda açmak zorundasın. Normal açtıysan tek taşları perlere ekleyebilir, perdeki okeyin yerine gerçek taşı koyup okeyi alabilirsin. Masadaki bir pere eklenebilecek (işlek) bir taşı ya da okeyi atana hemen 101 ceza yazılır; son taşı atarak eli bitirirken ceza yazılmaz. Eli bitirene 0 ceza yazılır; açmayanlara 101, açanlara elinde kalan taşların toplamı yazılır. 202 cezaya ulaşan maçı kaybeder.</p></details>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const C=['r','k','b','y'],$=s=>document.querySelector(s),NM=['Sen','Bot 1','Bot 2','Bot 3'];let G,S=[0,0,0,0];
+const W=t=>!t.fake&&t.c==G.ok.c&&t.n==G.ok.n,rm=(h,t)=>h.splice(h.indexOf(t),1);
+const me=()=>G.rack.filter(Boolean),hnd=i=>i?G.h[i]:me();
+function mkDeck(){let t=[],id=0;for(let d=0;d<2;d++)for(let c=0;c<4;c++)for(let n=1;n<=13;n++)t.push({id:id++,c,n});
+t.push({id:id++,fake:1},{id:id++,fake:1});
+for(let i=t.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[t[i],t[j]]=[t[j],t[i]]}return t}
+function val(ts){const L=ts.length;if(L<3||L>13)return null;
+const wl=ts.filter(W),o=ts.filter(t=>!W(t));if(!o.length)return null;
+if(L<=4&&o.every(t=>t.n==o[0].n)&&new Set(o.map(t=>t.c)).size==o.length)return{p:o[0].n*L,o:o.concat(wl)};
+if(o.every(t=>t.c==o[0].c)&&new Set(o.map(t=>t.n)).size==o.length){let best=null;
+for(let s=1;s+L-1<=13;s++){const mp=new Map();let ok=1;
+for(const t of o){const p=t.n;if(p<s||p>s+L-1){ok=0;break}mp.set(p,t)}
+if(!ok)continue;let p=0,ord=[],w=wl.slice();
+for(let q=s;q<=s+L-1;q++){p+=q>13?q-13:q;ord.push(mp.get(q)||w.pop())}
+if(!best||p>best.p)best={p,o:ord}}return best}
+return null}
+const isPair=a=>a.length==2&&(W(a[0])||W(a[1])||(a[0].c==a[1].c&&a[0].n==a[1].n));
+function use(h,t){if(W(t))return 9;let s=0;for(const x of h){if(W(x))continue;
+if(x.n==t.n&&x.c!=t.c)s++;else if(x.c==t.c){const d=Math.abs(x.n-t.n);if(d==1)s+=2;else if(d==2)s++}}return s}
+function best(h){const wl=h.filter(W),nw=h.filter(t=>!W(t)),R=[];
+const add=ts=>{const v=val(ts);if(v)R.push({ts,o:v.o,p:v.p})};
+for(let n=1;n<=13;n++){const by={};nw.forEach(t=>{if(t.n==n)by[t.c]=t});const a=Object.values(by);
+if(a.length>=3){add(a);if(a.length==4)for(let k=0;k<4;k++)add(a.filter((_,j)=>j!=k))}
+else if(a.length==2&&wl.length)add(a.concat(wl[0]))}
+for(let c=0;c<4;c++){const by={};nw.forEach(t=>{if(t.c==c)by[t.n]=t});
+for(let s=1;s<=12;s++){if(!by[s])continue;const ts=[];let w=0;
+for(let p=s;p<=13;p++){const t=by[p];
+if(t)ts.push(t);else if(w<wl.length){ts.push(wl[w++]);continue}else break;
+if(ts.length>=3)add(ts.slice())}}}
+let bt=0,bl=[];
+for(let it=0;it<40;it++){const o=R.map(m=>[m,m.p*(it?.6+Math.random()*.8:1)]).sort((a,b)=>b[1]-a[1]);
+const u=new Set,l=[];let tot=0;
+for(const[m]of o){if(m.ts.some(t=>u.has(t.id)))continue;m.ts.forEach(t=>u.add(t.id));l.push(m);tot+=m.p}
+if(tot>bt){bt=tot;bl=l}}return bl}
+function pairsOf(h){const by={},P=[],left=[];
+h.filter(t=>!W(t)).forEach(t=>{const k=t.c+'-'+t.n;(by[k]=by[k]||[]).push(t)});
+for(const k in by){const a=by[k];while(a.length>=2)P.push([a.pop(),a.pop()]);left.push(...a)}
+for(const w of h.filter(W)){if(left.length)P.push([w,left.pop()])}return P}
+function findSwap(h){for(const m of G.table){if(m.pair)continue;
+for(const w of m.ts){if(!W(w))continue;for(const t of h){if(W(t))continue;const v=val(m.ts.map(x=>x===w?t:x));if(v)return{m,w,t,v}}}}return null}
+function findAdd(h){for(const t of h)for(const m of G.table){if(m.pair)continue;const v=val(m.ts.concat(t));if(v)return{m,t,v}}return null}
+/* işlek taş / okey atma cezası */
+const PEN=101,discPen=t=>W(t)?'okey':G.table.some(m=>!m.pair&&val(m.ts.concat(t)))?'işlek taş':null;
+function penal(i,k,last){if(!k||last)return;S[i]+=PEN;G.pens=G.pens||[];G.pens.push(i);G.note=i?`${NM[i]} ${k} attı: +${PEN} ceza.`:`${k=='okey'?'Okey':'İşlek taş'} attın: +${PEN} ceza.`}
+const canOpen=(h,t)=>{const ms=best(h);if(ms.reduce((a,m)=>a+m.p,0)>=101&&ms.some(m=>m.ts.includes(t)))return 1;const P=pairsOf(h);return P.length>=5&&P.some(p=>p.includes(t))};
+/* ---------- animation api (3D replaces these; without WebGL they act instantly) ---------- */
+const A={busy:0,gen:0,
+carry(i,ts,mut){mut&&mut();return Promise.resolve()},
+think(){return new Promise(r=>setTimeout(r,800))},
+reset(){this.busy=0;this.gen++}};
+/* ---------- rack ---------- */
+const put=t=>{G.rack[G.rack.indexOf(null)]=t};
+function layout(gs){G.rack.fill(null);let r=0,c=0;
+for(const g of gs){if(!g.length)continue;if(g.length<=15&&c+g.length>15){r++;c=0}
+for(const t of g){if(c>=15){r++;c=0}if(r>1){put(t);continue}G.rack[r*15+c++]=t}c++}}
+const sortR=f=>{const t=me().sort(f),h=Math.ceil(t.length/2);layout([t.slice(0,h),t.slice(h)])};
+const byC=(a,b)=>(W(a)-W(b))||a.c-b.c||a.n-b.n,byN=(a,b)=>(W(a)-W(b))||a.n-b.n||a.c-b.c;
+function smart(){const ts=me(),ms=best(ts),u=new Set;ms.forEach(m=>m.ts.forEach(t=>u.add(t.id)));
+layout(ms.map(m=>m.o).concat([ts.filter(t=>!u.has(t.id)).sort(byC)]))}
+function ev(){const groups=[],pairs=[],vg=new Set,vp=new Set;
+for(let r=0;r<2;r++){let cur=[];for(let k=0;k<=15;k++){const t=k<15?G.rack[r*15+k]:null;
+if(t)cur.push(t);else if(cur.length){const v=cur.length>=3&&val(cur);
+if(v){groups.push({ts:cur,o:v.o,p:v.p});cur.forEach(x=>vg.add(x.id))}
+else if(isPair(cur)){pairs.push({ts:cur,o:cur,p:0});cur.forEach(x=>vp.add(x.id))}cur=[]}}}
+return{groups,pairs,vg,vp,sum:groups.reduce((a,g)=>a+g.p,0)}}
+/* ---------- game flow ---------- */
+function start(reset){if(reset)S=[0,0,0,0];A.reset();
+let deck=mkDeck(),k=deck.findIndex(t=>!t.fake),ind=deck.splice(k,1)[0],ok={c:ind.c,n:ind.n%13+1};
+deck.forEach(t=>{if(t.fake){t.c=ok.c;t.n=ok.n}});
+G={deck,ind,ok,h:[[],[],[],[]],rack:Array(30).fill(null),d:[[],[],[],[]],op:[0,0,0,0],pr:[0,0,0,0],table:[],turn:0,phase:'play',sel:new Set(),over:0,match:0,note:'',msg:'22 taşla başlıyorsun: taşlarını diz ve bir taş at.'};
+for(let j=0;j<22;j++)put(G.deck.pop());
+for(let i=1;i<4;i++)for(let j=0;j<21;j++)G.h[i].push(G.deck.pop());
+sortR(byC);render()}
+function endRound(w,why){G.over=1;const dbl=G.pr[w]&&why=='out'?2:1,t=[];
+for(let i=0;i<4;i++){if(i==w){t.push(0);continue}
+const sum=hnd(i).reduce((a,x)=>a+(W(x)?30:x.n),0),pen=(G.op[i]?sum:101)*dbl;S[i]+=pen;t.push(pen)}
+G.msg=`${why=='out'?(w?NM[w]+' elini bitirdi.':'Elini bitirdin!'):'Deste bitti, en iyi el: '+NM[w]+'.'}${dbl>1?' Çiftle bitirme: cezalar iki katı.':''} Ceza: Sen ${t[0]}, Bot 1 ${t[1]}, Bot 2 ${t[2]}, Bot 3 ${t[3]}.`;
+if(Math.max(...S)>=202){G.match=1;const m=Math.min(...S);G.msg+=` Maç bitti, kazanan: ${NM[S.indexOf(m)]}.`}
+render()}
+function dry(){const s=[0,1,2,3].map(i=>G.op[i]?hnd(i).reduce((a,x)=>a+(W(x)?30:x.n),0):101);endRound(s.indexOf(Math.min(...s)),'dry')}
+function next(){G.turn=(G.turn+1)%4;if(!G.turn){G.phase='draw';G.msg='Sıran: desteden çek ya da soldaki taşı al.'}
+else{G.msg=NM[G.turn]+' oynuyor...';const g=G,i=G.turn;setTimeout(()=>{if(G===g)bot(i)},200)}render()}
+async function bot(i){const g=G,h=g.h[i],live=()=>G===g&&!g.over;if(!live())return;
+await A.think(i);if(!live())return;
+const pv=(i+3)%4,from=g.d[pv],top=from[from.length-1];
+if(top&&use(h,top)>=3&&(g.op[i]||canOpen(h.concat(top),top)))await A.carry(i,[top],()=>{from.pop();h.push(top);render()});
+else{if(!g.deck.length){dry();return}const t=g.deck[g.deck.length-1];
+await A.carry(i,[t],()=>{g.deck.pop();h.push(t);render()},{deck:1})}
+if(!live())return;
+if(!g.op[i]){const ms=best(h);if(ms.reduce((a,m)=>a+m.p,0)>=101)g.op[i]=1;else if(pairsOf(h).length>=5)g.op[i]=g.pr[i]=1}
+if(g.op[i]){
+if(g.pr[i]){for(const p of pairsOf(h)){await A.carry(i,p,()=>{g.table.push({ts:p,p:0,pair:1,o:i});p.forEach(t=>rm(h,t));render()});if(!live())return}}
+else{for(const m of best(h)){await A.carry(i,m.ts,()=>{g.table.push({ts:m.o,p:m.p,o:i});m.ts.forEach(t=>rm(h,t));render()});if(!live())return}
+for(let k=0;k<4;k++){const s=findSwap(h);if(!s)break;
+await A.carry(i,[s.t,s.w],()=>{s.m.ts=s.v.o;s.m.p=s.v.p;rm(h,s.t);h.push(s.w);render()});if(!live())return}
+for(let k=0;k<40;k++){const s=findAdd(h);if(!s)break;
+await A.carry(i,[s.t],()=>{s.m.ts=s.v.o;s.m.p=s.v.p;rm(h,s.t);render()});if(!live())return}}}
+if(!h.length){endRound(i,'out');return}
+let bi=0,bs=1e9;h.forEach((t,k)=>{const sc=W(t)?99:use(h.filter(x=>x!==t),t)+(discPen(t)?60:0);if(sc<bs||(sc==bs&&t.n>h[bi].n)){bs=sc;bi=k}});
+const t=h[bi],pk=discPen(t);await A.carry(i,[t],()=>{rm(h,t);g.d[i].push(t);penal(i,pk,!h.length);render()});if(!live())return;
+if(!h.length){endRound(i,'out');return}next()}
+/* ---------- human actions ---------- */
+const selT=()=>me().filter(t=>G.sel.has(t.id));
+const rmR=ids=>{G.rack=G.rack.map(t=>t&&ids.has(t.id)?null:t);G.sel=new Set()};
+const can=()=>!G.over&&!G.turn&&!A.busy;
+const ME={early:1,lock:1};
+function doDeck(){if(!can()||G.phase!='draw')return;if(!G.deck.length){dry();return}const t=G.deck[G.deck.length-1];
+A.carry(0,[t],()=>{G.deck.pop();put(t);G.phase='play';G.msg='Taşlarını diz, per indir ya da bir taş at.';render()},{deck:1,...ME})}
+function doDisc(){if(!can()||G.phase!='draw'||!G.d[3].length)return;const t=G.d[3][G.d[3].length-1];
+if(!G.op[0]&&!canOpen(me().concat(t),t)){G.msg='Elini açmadan atılan taşı alamazsın: o taşla 101 puanlık perle ya da 5 çiftle açabiliyor olmalısın.';render();return}
+A.carry(0,[t],()=>{G.d[3].pop();put(t);G.phase='play';G.must=!G.op[0];G.msg=G.must?'Atılan taşı aldın: bu tur elini açmak zorundasın.':'Taşlarını diz, per indir ya da bir taş at.';render()},ME)}
+const fin=()=>{if(!me().length){endRound(0,'out');return 1}};
+$('#dk').onclick=doDeck;$('#dc').onclick=doDisc;
+$('#ac').onclick=()=>{if(!can()||G.phase!='play')return;const e=ev();let gs,pr=0;
+if(!G.op[0]){if(e.sum>=101)gs=e.groups;else if(e.pairs.length>=5){gs=e.pairs;pr=1}
+else{G.msg=`Açamazsın: perler ${e.sum}/101 puan, çift ${e.pairs.length}/5. Perleri boşlukla ayırdığından emin ol.`;render();return}}
+else{gs=G.pr[0]?e.pairs:e.groups;if(!gs.length){G.msg=G.pr[0]?'İndirilecek çift yok.':'İndirilecek geçerli per yok.';render();return}}
+const mv=gs.flatMap(g=>g.ts);
+A.carry(0,mv,()=>{if(!G.op[0]){G.op[0]=1;if(pr)G.pr[0]=1;G.msg=pr?'Çiftle açtın.':'Elini açtın.'}else G.msg='İndirildi.';
+gs.forEach(g=>G.table.push({ts:g.o,p:g.p,o:0,pair:g.p==0?1:0}));rmR(new Set(mv.map(t=>t.id)));if(!fin())render()},ME)};
+$('#mk').onclick=()=>{if(!can()||G.phase!='play')return;
+if(!G.op[0]){G.msg='Önce perlerini dizip Perleri indir / Aç düğmesine bas.';render();return}
+const s=selT(),v=G.pr[0]?(isPair(s)?{o:s,p:0}:null):val(s);
+if(!v){G.msg=G.pr[0]?'Çift açtın: sadece iki aynı taşı (ya da okeyli çifti) indirebilirsin.':'Bu taşlar geçerli bir per değil.';render();return}
+A.carry(0,s,()=>{G.table.push({ts:v.o,p:v.p,o:0,pair:G.pr[0]?1:0});rmR(new Set(s.map(t=>t.id)));G.msg='İndirildi.';if(!fin())render()},ME)};
+$('#table').onclick=e=>{const el=e.target.closest('.m');if(!el||!can()||G.phase!='play')return;
+if(!G.op[0]||G.pr[0]){G.msg=G.pr[0]?'Çiftle açtın: perlere taş ekleyemezsin.':'Perlere eklemek için önce elini aç.';render();return}
+const m=G.table[+el.dataset.k],s=selT();if(m.pair||!s.length){G.msg='Önce eklemek istediğin taşı seç (çiftlere ekleme yapılmaz).';render();return}
+const wEl=e.target.closest('.t.w');
+if(wEl&&s.length==1){const w=m.ts.find(t=>t.id==+wEl.dataset.id),t=s[0],v=w&&!W(t)&&val(m.ts.map(x=>x===w?t:x));
+if(!v){G.msg='Bu taş okeyin yerine geçemez.';render();return}
+A.carry(0,[t,w],()=>{m.ts=v.o;m.p=v.p;G.rack=G.rack.map(x=>x&&x.id==t.id?w:x);G.sel=new Set();G.msg='Okeyi aldın, onu kullanmayı unutma.';render()},ME);return}
+const v=val(m.ts.concat(s));if(!v){G.msg='Bu taşlar o pere eklenemez.';render();return}
+A.carry(0,s,()=>{m.ts=v.o;m.p=v.p;rmR(new Set(s.map(t=>t.id)));G.msg='Taş pere eklendi.';if(!fin())render()},ME)};
+$('#at').onclick=()=>{if(!can()||G.phase!='play')return;const s=selT();if(s.length!=1){G.msg='Atmak için tam olarak bir taş seç.';render();return}
+doDiscard(s[0])};
+function doDiscard(t){if(G.must&&!G.op[0]){G.msg='Atılan taşı aldığın için önce elini açmalısın.';render();return}G.must=0;const g=G,pk=discPen(t);
+A.carry(0,[t],()=>{g.d[0].push(t);rmR(new Set([t.id]));penal(0,pk,!me().length);if(pk&&me().length)G.msg=`${pk=='okey'?'Okey':'İşlek taş'} attın: +${PEN} ceza yazıldı.`;render()},ME).then(()=>{if(G!==g||g.over)return;if(!me().length){endRound(0,'out');return}next()})}
+$('#s1').onclick=()=>{sortR(byC);render()};$('#s2').onclick=()=>{sortR(byN);render()};$('#s3').onclick=()=>{smart();render()};
+$('#nw').onclick=()=>start(G.match);$('#rs').onclick=()=>start(1);
+/* ---------- drag ---------- */
+let dr=null;
+$('#rack').addEventListener('pointerdown',e=>{const el=e.target.closest('.t');if(!el||G.over)return;e.preventDefault();dr={id:+el.dataset.id,x:e.clientX,y:e.clientY,el,mv:0}});
+addEventListener('pointermove',e=>{if(!dr)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;
+if(!dr.mv&&Math.hypot(dx,dy)>6){dr.mv=1;dr.el.classList.add('drag')}if(dr.mv){dr.el.style.transform=`translate(${dx}px,${dy}px)`;$('#scene').classList.toggle('drop',inScene(e))}});
+const inScene=e=>{const b=$('#scene').getBoundingClientRect();return e.clientX>b.left&&e.clientX<b.right&&e.clientY>b.top&&e.clientY<b.bottom};
+addEventListener('pointerup',e=>{if(!dr)return;const d=dr;dr=null;
+if(!d.mv){G.sel.has(d.id)?G.sel.delete(d.id):G.sel.add(d.id);render();return}
+d.el.style.display='none';const s=document.elementFromPoint(e.clientX,e.clientY),sl=s&&s.closest('.sl');d.el.style.display='';
+$('#scene').classList.remove('drop');
+if(inScene(e)){if(can()&&G.phase=='play'){const t=G.rack.find(t=>t&&t.id==d.id);if(t){doDiscard(t);return}}else G.msg='Taş atmak için önce desteden ya da soldan taş çekmelisin.'}
+if(sl){const a=G.rack.findIndex(t=>t&&t.id==d.id),b=+sl.dataset.s;
+if(a>=0&&a!=b){const t=G.rack[a];A.carry(0,[t],()=>{[G.rack[a],G.rack[b]]=[G.rack[b],G.rack[a]]},{early:1,quick:1})}}render()});
+addEventListener('pointercancel',()=>{dr=null;$('#scene').classList.remove('drop');render()});
+/* ---------- DOM render ---------- */
+const tl=(t,x='')=>`<div class="t ${C[t.c]} ${W(t)?'w':''} ${t.fake?'f':''} ${x}" data-id="${t.id}"><i>${W(t)?'★':t.fake?'◈':''}</i><b>${t.n}</b></div>`;
+function render(){const g=G,play=can()&&g.phase=='play',draw=can()&&g.phase=='draw',e=ev();
+$('#info').innerHTML=`Gösterge ${tl(g.ind)} Okey ${tl({c:g.ok.c,n:g.ok.n,id:'x'})} Deste <b>${g.deck.length}</b><span class="sb">Ceza (düşük iyi): ${[0,1,2,3].map(i=>NM[i]+' <b>'+S[i]+'</b>').join(' · ')}</span>`;
+[1,2,3].forEach(i=>{const l=$('#l'+i);l.className='lab'+(g.turn==i&&!g.over?' on':'');l.textContent=`${NM[i]} · ${g.h[i].length} taş${g.pr[i]?' · çift':g.op[i]?' · açtı':''}`});
+$('#msg').textContent=g.msg+(g.note&&!g.msg.includes(g.note)&&!/attın:/.test(g.msg)?' · '+g.note:'');
+$('#table').innerHTML=g.table.map((m,k)=>`<div class="m ${m.pair?'pr':''}" data-k="${k}">${m.ts.map(t=>tl(t,'s')).join('')}<small>${m.pair?'çift ':m.p+' '}${NM[m.o]}</small></div>`).join('')||'<em>Henüz per yok.</em>';
+$('#calc').innerHTML=`Rafındaki dizili perler: <b>${e.sum}</b> puan${g.op[0]?'':' (açmak için 101)'} · Çift: <b>${e.pairs.length}</b>${g.op[0]?'':' (açmak için 5)'}${g.pr[0]?' · çift modundasın':''}${(()=>{const s=selT();if(s.length!=1)return'';const k=discPen(s[0]);return k?` · <b style="color:#ff8a7a">Dikkat: seçili taş ${k=='okey'?'okey':'işlek'}, atarsan ${PEN} ceza</b>`:''})()}`;
+if(!(dr&&dr.mv))$('#rack').innerHTML=g.rack.map((t,k)=>`<div class="sl" data-s="${k}">${t?tl(t,(g.sel.has(t.id)?'sel ':'')+(e.vg.has(t.id)?'vg ':'')+(e.vp.has(t.id)?'vp':'')):''}</div>`).join('');
+$('#dk').disabled=!draw;$('#dc').disabled=!draw||!g.d[3].length;
+$('#ac').disabled=!play;$('#mk').disabled=!play;$('#at').disabled=!play;
+$('#nw').textContent=g.match?'Yeni maç':'Yeni el';drawPile();up3()}
+let pvI=-1;
+function showPile(i){pvI=i;drawPile()}
+function drawPile(){const el=$('#pv');if(pvI<0||!G){el.style.display='none';return}const d=G.d[pvI],take=pvI==3&&can()&&G.phase=='draw'&&d.length;
+el.style.display='block';el.innerHTML=`<div class="hd"><b>${pvI?NM[pvI]+' attığı taşlar':'Senin attığın taşlar'} (${d.length})</b>${take?'<button id="pvt">Son taşı al</button>':''}<button class="g x" id="pvx" aria-label="Kapat">×</button></div>`+
+`<div class="ts">${d.length?d.map((t,k)=>tl(t,'s'+(k==d.length-1?' last':''))).join(''):'<em>Henüz taş atmadı.</em>'}</div>`;
+$('#pvx').onclick=()=>{pvI=-1;drawPile()};if(take)$('#pvt').onclick=()=>{pvI=-1;doDisc()}}
+
+/* =====================================================================
+   three.js: oda, masa, istakalar, oturan oyuncular ve el animasyonları
+   ===================================================================== */
+let T=null;
+function init3d(){try{if(!window.THREE)throw 0;
+const el=$('#scene'),R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.95;
+el.insertBefore(R.domElement,el.firstChild);
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x1c130d);sc.fog=new THREE.Fog(0x1c130d,32,75);
+const cam=new THREE.PerspectiveCamera(60,2,.1,200);
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0),PI=Math.PI;
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=u=>u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+const TOP=7.4,SPD=matchMedia('(prefers-reduced-motion:reduce)').matches?.35:.85;
+const MS=o=>new THREE.MeshStandardMaterial(o);
+const mesh=(g,m,sh=1)=>{const x=new THREE.Mesh(g,m);x.castShadow=!!sh;x.receiveShadow=true;return x};
+/* --- procedural textures --- */
+const ctex=(w,h,f,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);
+const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,R.capabilities.getMaxAnisotropy());
+if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+const noise=(g,w,h,n,a)=>{for(let i=0;i<n;i++){g.fillStyle=`rgba(${Math.random()<.5?'255,255,255':'0,0,0'},${a})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*1.5,1+Math.random()*1.5)}};
+const grain=(g,w,h,base,dark,n)=>{g.fillStyle=base;g.fillRect(0,0,w,h);
+for(let i=0;i<n;i++){g.strokeStyle=`rgba(${dark},${.05+Math.random()*.16})`;g.lineWidth=.6+Math.random()*2.6;g.beginPath();let y=Math.random()*h;g.moveTo(-5,y);
+for(let x=0;x<=w+20;x+=24){y+=(Math.random()-.5)*5;g.lineTo(x,y)}g.stroke()}noise(g,w,h,6000,.035)};
+const woodT=(base,dark,rep)=>ctex(512,512,(g,w,h)=>grain(g,w,h,base,dark,110),rep);
+const feltT=ctex(512,512,(g,w,h)=>{g.fillStyle='#1c5a39';g.fillRect(0,0,w,h);noise(g,w,h,60000,.05);
+const r=g.createRadialGradient(w/2,h/2,40,w/2,h/2,w*.72);r.addColorStop(0,'rgba(255,255,220,.06)');r.addColorStop(1,'rgba(0,0,0,.28)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+const floorT=ctex(1024,1024,(g,w,h)=>{const pw=128;for(let x=0;x<w;x+=pw){let y=-Math.random()*400;while(y<h){const L=300+Math.random()*400;
+const c=[[92,58,34],[104,66,38],[84,52,30],[98,62,36]][Math.random()*4|0];g.save();g.beginPath();g.rect(x,y,pw,L);g.clip();
+grain(g,w,h,`rgb(${c})`,'40,20,8',60);g.restore();g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x,y,pw,3);y+=L}g.fillStyle='rgba(0,0,0,.5)';g.fillRect(x,0,3,h)}},[5,5]);
+const wallT=ctex(256,256,(g,w,h)=>{g.fillStyle='#4a3626';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=32){g.fillStyle='rgba(255,220,170,.05)';g.fillRect(x,0,14,h)}noise(g,w,h,5000,.04)},[10,3]);
+/* --- room --- */
+const floor=mesh(new THREE.PlaneGeometry(90,90),MS({map:floorT,roughness:.72}),0);floor.rotation.x=-PI/2;sc.add(floor);
+const room=new THREE.Mesh(new THREE.BoxGeometry(70,34,70),MS({map:wallT,roughness:.95,side:THREE.BackSide}));room.position.y=16.99;sc.add(room);
+const rugT=ctex(512,512,(g,w,h)=>{g.fillStyle='#5a1d18';g.fillRect(0,0,w,h);g.strokeStyle='#c49a4a';g.lineWidth=10;g.strokeRect(26,26,w-52,h-52);
+g.strokeStyle='#2c3e5c';g.lineWidth=18;g.strokeRect(54,54,w-108,h-108);g.fillStyle='rgba(196,154,74,.5)';
+for(let i=0;i<8;i++){g.save();g.translate(w/2,h/2);g.rotate(i*PI/4);g.fillRect(-8,40,16,120);g.restore()}noise(g,w,h,30000,.07)});
+const rug=mesh(new THREE.PlaneGeometry(26,26),MS({map:rugT,roughness:1}),0);rug.rotation.x=-PI/2;rug.position.y=.02;sc.add(rug);
+/* --- table --- */
+const rr=(s,hw,hh,r,hole)=>{const p=hole?new THREE.Path():s;p.moveTo(-hw+r,-hh);p.lineTo(hw-r,-hh);p.quadraticCurveTo(hw,-hh,hw,-hh+r);p.lineTo(hw,hh-r);
+p.quadraticCurveTo(hw,hh,hw-r,hh);p.lineTo(-hw+r,hh);p.quadraticCurveTo(-hw,hh,-hw,hh-r);p.lineTo(-hw,-hh+r);p.quadraticCurveTo(-hw,-hh,-hw+r,-hh);return p};
+const walnut=MS({map:woodT('#4a2c18','20,8,2',[.12,.12]),roughness:.38,metalness:.05});
+const felt=mesh(new THREE.BoxGeometry(9.3,.3,9.3),MS({map:feltT,roughness:1}),0);felt.position.y=TOP-.15;sc.add(felt);
+{const s=new THREE.Shape();rr(s,5.2,5.2,.7);s.holes.push(rr(null,4.62,4.62,.2,1));
+const g=new THREE.ExtrudeGeometry(s,{depth:.2,bevelEnabled:true,bevelThickness:.07,bevelSize:.07,bevelSegments:4,curveSegments:10});g.rotateX(-PI/2);
+const rim=mesh(g,walnut);rim.position.y=TOP-.12;sc.add(rim);
+const apron=mesh(new THREE.BoxGeometry(9.8,.9,9.8),walnut);apron.position.y=TOP-.7;sc.add(apron);
+const lg=new THREE.CylinderGeometry(.3,.22,TOP-1,16);[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const l=mesh(lg,walnut);l.position.set(a*4.4,(TOP-1)/2,b*4.4);sc.add(l)})}
+/* --- lights --- */
+sc.add(new THREE.HemisphereLight(0xffe7c4,0x2a1a10,.55));
+const fill=new THREE.DirectionalLight(0xffe8d0,.35);fill.position.set(-8,16,14);sc.add(fill);
+const spot=new THREE.SpotLight(0xffdcae,1.5,0,.72,.55,1);spot.position.set(0,19.5,0);spot.target.position.set(0,TOP,0);
+spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-.0003;spot.shadow.camera.near=4;spot.shadow.camera.far=30;sc.add(spot,spot.target);
+{const brass=MS({color:0x6b4a22,metalness:.7,roughness:.35,side:THREE.DoubleSide});
+const shade=mesh(new THREE.CylinderGeometry(.7,3,1.8,40,1,true),brass,0);shade.position.y=20.4;sc.add(shade);
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.45,20,14),new THREE.MeshBasicMaterial({color:0xfff1cc}));bulb.position.y=19.9;sc.add(bulb);
+const cord=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,14),MS({color:0x111111}));cord.position.y=28;sc.add(cord)}
+/* --- tiles --- */
+const TWD=.32,THT=.44,TDP=.12,GAP=.335;
+const tileGeo=(()=>{const s=new THREE.Shape();rr(s,TWD/2-.02,THT/2-.02,.045);
+const g=new THREE.ExtrudeGeometry(s,{depth:TDP-.04,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2,curveSegments:5});
+g.rotateX(-PI/2);g.translate(0,-(TDP-.04)/2,0);return g})();
+const decGeo=new THREE.PlaneGeometry(.272,.392);decGeo.rotateX(-PI/2);decGeo.translate(0,TDP/2+.003,0);
+const ivory=new THREE.MeshPhysicalMaterial({color:0xf2e9d2,roughness:.32,clearcoat:.6,clearcoatRoughness:.25});
+const COL=['#c0281f','#1d1d1d','#1558b0','#d08000'],DM={};
+const star=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();for(let k=0;k<10;k++){const a=-PI/2+k*PI/5,q=k%2?r*.45:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()};
+const faceKey=t=>t.fake?'f':(W(t)?'w':'n')+t.c+'_'+t.n;
+const faceMat=t=>{const k=faceKey(t);if(DM[k])return DM[k];
+const tx=ctex(128,184,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f7f0dc');gr.addColorStop(1,'#ebe0c4');g.fillStyle=gr;g.fillRect(0,0,w,h);
+if(t.fake){g.strokeStyle='#245c36';g.lineWidth=7;g.beginPath();g.arc(64,86,40,0,7);g.stroke();
+for(let k=0;k<4;k++){g.fillStyle='#245c36';g.beginPath();g.arc(64+Math.cos(k*PI/2)*17,86+Math.sin(k*PI/2)*17,13,0,7);g.fill()}return}
+g.font='700 98px Georgia,serif';g.textAlign='center';g.textBaseline='middle';
+g.fillStyle='rgba(0,0,0,.28)';g.fillText(t.n,66,82);g.fillStyle='rgba(255,255,255,.7)';g.fillText(t.n,62,77);g.fillStyle=COL[t.c];g.fillText(t.n,64,79);
+if(W(t))star(g,64,150,19,'#c9971c');else{g.fillStyle=COL[t.c];g.beginPath();g.arc(64,150,12,0,7);g.fill()}});
+return DM[k]=MS({map:tx,roughness:.4,polygonOffset:true,polygonOffsetFactor:-2})};
+const mkTile=()=>{const gr=new THREE.Group(),b=mesh(tileGeo,ivory),d=new THREE.Mesh(decGeo,ivory);gr.add(b,d);gr.userData.dec=d;sc.add(gr);return gr};
+const TM=new Map();let TG=new Map();
+const tileMesh=t=>{let m=TM.get(t.id);if(!m){m=mkTile();m.visible=false;TM.set(t.id,m)}
+const k=faceKey(t);if(m.userData.k!==k){m.userData.k=k;m.userData.dec.material=faceMat(t)}return m};
+/* --- seats --- */
+const SQ=[0,1,2,3].map(i=>new THREE.Quaternion().setFromAxisAngle(UP,i*PI/2));
+const SG=[0,1,2,3].map(i=>{const g=new THREE.Group();g.rotation.y=i*PI/2;sc.add(g);return g});
+const toW=(i,x,y,z)=>V(x,y,z).applyQuaternion(SQ[i]);
+const qE=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z));
+const qStand=qE(PI/2-.2,0,0),qDown=qE(0,0,PI);
+const pose=(i,x,y,z,q,s=1)=>({p:toW(i,x,y,z),q:SQ[i].clone().multiply(q),s});
+const rackPose=(i,row,cx)=>row?pose(i,cx*GAP,TOP+.1+.22,4.3,qStand):pose(i,cx*GAP,TOP+.52+.22,3.88,qStand);
+const rackWood=MS({map:woodT('#8a5a30','50,25,8',[1,.3]),roughness:.5});
+SG.forEach(g=>{const b=(w,h,d,x,y,z,rx=0)=>{const m=mesh(new THREE.BoxGeometry(w,h,d),rackWood);m.position.set(x,y,z);m.rotation.x=rx;g.add(m)};
+b(5.5,.1,.95,0,TOP+.05,4.12);b(5.5,.1,.06,0,TOP+.14,4.57);b(5.5,.42,.46,0,TOP+.31,3.86);b(5.5,.06,.05,0,TOP+.55,4.07);
+b(5.5,.62,.07,0,TOP+.78,3.62,-.18);[-1,1].forEach(s=>b(.09,.95,1.02,s*2.79,TOP+.47,4.06))});
+/* tea glasses */
+{const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.05,transparent:true,opacity:.28,clearcoat:1,side:THREE.DoubleSide});
+const tea=MS({color:0x9a2a08,roughness:.15,transparent:true,opacity:.88});
+const plate=MS({color:0xf4f0e8,roughness:.3}),redM=MS({color:0xa01818,roughness:.4});
+const prof=[[0,0],[.2,0],[.22,.04],[.17,.18],[.15,.32],[.19,.55],[.23,.78],[.24,.9]].map(p=>new THREE.Vector2(p[0],p[1]));
+const gG=new THREE.LatheGeometry(prof,28),tG=new THREE.LatheGeometry(prof.slice(0,7).map(p=>new THREE.Vector2(p.x*.9,p.y*.98)),28);
+SG.forEach(g=>{const o=new THREE.Group();o.position.set(-3.75,TOP,4.0);
+const sau=mesh(new THREE.CylinderGeometry(.42,.34,.05,32),plate);sau.position.y=.03;const ring=new THREE.Mesh(new THREE.TorusGeometry(.4,.012,6,32),redM);ring.rotation.x=PI/2;ring.position.y=.056;
+const gl=new THREE.Mesh(gG,glass);gl.position.y=.06;const tt=mesh(tG,tea,0);tt.position.y=.07;tt.scale.setScalar(.97);
+const sp=mesh(new THREE.BoxGeometry(.03,.02,.62),MS({color:0xc8c8c8,metalness:.9,roughness:.25}));sp.position.set(.26,.07,.02);sp.rotation.y=.4;
+o.add(sau,ring,tt,gl,sp);g.add(o)})}
+/* --- avatars --- */
+const LOOK=[null,
+{skin:0xd9a47e,shirt:0x7a2b2b,pants:0x2b2b30,hair:0x24170f,style:'short',must:1},
+{skin:0xc58e68,shirt:0x2f4a68,pants:0x3a3226,hair:0x9a9a96,style:'bald',must:1,glasses:1},
+{skin:0xf0c6a0,shirt:0x48663a,pants:0x2a2a36,hair:0x5a3218,style:'bun'}];
+const A1=2.75,A2=2.45,HIP=V(0,5.05,6.4),SH=1.5;
+const cyl=(r1,r2,m,seg=16)=>{const g=new THREE.CylinderGeometry(r2,r1,1,seg);g.translate(0,.5,0);return mesh(g,m)};
+const span=(o,a,b)=>{const d=V().subVectors(b,a),L=d.length();o.position.copy(a);o.quaternion.setFromUnitVectors(UP,d.divideScalar(L||1));o.scale.y=L};
+const sph=(r,m,sx=1,sy=1,sz=1)=>{const x=mesh(new THREE.SphereGeometry(r,24,18),m);x.scale.set(sx,sy,sz);return x};
+function makeHand(side,skin){const h=new THREE.Group(),fg=[];
+const palm=sph(.5,skin,.35,.14,.46);palm.position.z=.42;h.add(palm);
+const seg=(L,r)=>{const g=new THREE.CylinderGeometry(r*.92,r,L,10);g.rotateX(PI/2);g.translate(0,0,L/2);return mesh(g,skin)};
+[-.21,-.07,.07,.21].forEach((x,k)=>{const L=[.3,.34,.33,.26][k],b=new THREE.Group();b.position.set(x,-.02,.82);
+const s1=seg(L,.075),j=new THREE.Group();j.position.z=L;const s2=seg(L*.8,.068),tip=sph(.066,skin);tip.position.z=L*.8;j.add(s2,tip);b.add(s1,j);h.add(b);fg.push([b,j])});
+const th=new THREE.Group();th.position.set(side*.27,-.05,.28);const t1=seg(.3,.085),tj=new THREE.Group();tj.position.z=.3;const t2=seg(.26,.075),tt=sph(.072,skin);tt.position.z=.26;tj.add(t2,tt);th.add(t1,tj);h.add(th);
+h.userData={fg,th,tj,side};return h}
+function poseHand(h,g){const{fg,th,tj,side}=h.userData;fg.forEach(([b,j],k)=>{b.rotation.x=.25+g*.75+k*.03;j.rotation.x=.3+g*.7});
+th.rotation.set(.35+g*.35,side*(.75-g*.55),0);tj.rotation.x=.2+g*.5}
+const AV=[];
+function makeAvatar(i){const P=LOOK[i]||{skin:0xe2b08a,shirt:0x26303f,pants:0x222,hair:0x222},sg=SG[i],hidden=!i;
+const skin=MS({color:P.skin,roughness:.62}),cloth=MS({color:P.shirt,roughness:.92}),pants=MS({color:P.pants,roughness:.9}),hairM=MS({color:P.hair,roughness:.8}),dark=MS({color:0x15100c,roughness:.4});
+const root=new THREE.Group();sg.add(root);
+if(!hidden){/* chair */const cw=MS({map:woodT('#6a3f22','30,12,4',[.5,.5]),roughness:.5});
+const cb=(w,h,d,x,y,z,rx=0)=>{const m=mesh(new THREE.BoxGeometry(w,h,d),cw);m.position.set(x,y,z);m.rotation.x=rx;root.add(m)};
+cb(3.8,.3,3.6,0,4.35,6.7);[[-1.65,5.15],[1.65,5.15],[-1.65,8.25],[1.65,8.25]].forEach(([x,z])=>cb(.3,4.2,.3,x,2.1,z));
+[-1.65,1.65].forEach(x=>cb(.3,5.4,.3,x,7.3,8.45,.12));cb(3.6,.9,.2,0,9.3,8.72,.12);cb(3.6,.5,.2,0,7.6,8.52,.12);
+/* legs */[-1,1].forEach(s=>{const th=cyl(.7,.55,pants);span(th,V(s*.75,HIP.y-.3,HIP.z),V(s*.8,HIP.y-.1,3.3));root.add(th);
+const kn=sph(.56,pants);kn.position.set(s*.8,HIP.y-.1,3.3);root.add(kn);const sh=cyl(.42,.5,pants);span(sh,V(s*.82,.55,3.0),V(s*.8,HIP.y-.1,3.3));root.add(sh);
+const shoe=mesh(new THREE.BoxGeometry(.8,.45,1.6),dark);shoe.position.set(s*.82,.23,2.6);root.add(shoe)})}
+const torso=new THREE.Group();torso.position.copy(HIP);torso.rotation.order='YXZ';root.add(torso);
+const prof=[[0,-.3],[1.22,-.25],[1.3,.4],[1.12,1.6],[1.18,2.6],[1.4,3.7],[1.55,4.6],[1.5,5.15],[1.1,5.6],[.45,5.85],[0,5.9]].map(p=>new THREE.Vector2(p[0],p[1]));
+const body=mesh(new THREE.LatheGeometry(prof,32),cloth);body.scale.z=.6;torso.add(body);
+const neck=cyl(.44,.4,skin);neck.position.y=5.5;neck.scale.y=1;torso.add(neck);
+const head=new THREE.Group();head.position.set(0,6.35,.05);head.rotation.order='YXZ';torso.add(head);
+const skull=sph(1,skin,.86,1.06,.96);skull.position.y=.95;const jaw=sph(.7,skin,.92,.82,.95);jaw.position.set(0,.45,-.24);head.add(skull,jaw);
+[-1,1].forEach(s=>{const e=sph(.22,skin,.45,1,.8);e.position.set(s*.86,.92,.06);head.add(e)});
+const nose=sph(.17,skin,.8,1,1.35);nose.position.set(0,.8,-.98);head.add(nose);
+const eyes=new THREE.Group();eyes.position.set(0,1.05,0);head.add(eyes);const white=MS({color:0xf4f1ea,roughness:.3});
+[-1,1].forEach(s=>{const w=sph(.13,white);w.position.set(s*.32,0,-.82);const p=sph(.072,dark);p.position.set(s*.32,0,-.94);eyes.add(w,p);
+const br=mesh(new THREE.BoxGeometry(.36,.07,.1),hairM);br.position.set(s*.33,.24,-.87);br.rotation.z=-s*.12;head.add(br)});
+const mouth=mesh(new THREE.BoxGeometry(.34,.05,.06),MS({color:0x8a4a40,roughness:.6}),0);mouth.position.set(0,.52,-.9);head.add(mouth);
+if(P.must){const mu=sph(.3,hairM,1,.28,.35);mu.position.set(0,.64,-.92);head.add(mu)}
+if(P.style=='bald'){const hr=mesh(new THREE.SphereGeometry(1.04,28,18,0,2*PI,.95,1.05),hairM);hr.scale.set(.88,1.06,.98);hr.position.set(0,.95,.04);hr.rotation.x=-.55;head.add(hr)}
+else{const hr=mesh(new THREE.SphereGeometry(1.06,28,18,0,2*PI,0,P.style=='bun'?1.75:1.6),hairM);hr.scale.set(.9,1.07,.99);hr.position.set(0,.98,.06);hr.rotation.x=-.42;head.add(hr);
+if(P.style=='bun'){const bn=sph(.42,hairM);bn.position.set(0,1.45,.95);head.add(bn)}}
+if(P.glasses){const gm=MS({color:0x222,metalness:.6,roughness:.3});[-1,1].forEach(s=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.17,.025,6,20),gm);r.position.set(s*.32,1.05,-.98);head.add(r)});
+const br=mesh(new THREE.BoxGeometry(.3,.03,.03),gm);br.position.set(0,1.07,-1);head.add(br)}
+const H={};[-1,1].forEach(s=>{const sj=sph(.4,cloth),ua=cyl(.34,.29,cloth),ej=sph(.29,cloth),fa=cyl(.28,.2,cloth),hd=makeHand(s,skin);
+torso.add(sj,ua,ej,fa,hd);const rw=hidden?V(s*1.7,TOP-.9,6.9):V(s*1.05,TOP+.33,5.15),ra=hidden?V(s*1.3,TOP-.7,5.9):V(s*.15,TOP+.22,4.85);
+H[s]={sj,ua,ej,fa,hd,w:rw.clone(),aim:ra.clone(),rest:{w:rw,aim:ra},grip:0,gripT:0,tok:0,active:0}});
+if(hidden){body.visible=neck.visible=head.visible=false;[-1,1].forEach(s=>{H[s].sj.visible=false})}
+const av={i,sg,root,torso,head,eyes,body,H,lean:0,yaw:0,look:V(0,TOP,0),lk:V(0,TOP,0),blink:2+Math.random()*3,glance:0,gl:null,ph:Math.random()*9};
+AV[i]=av;return av}
+[0,1,2,3].forEach(makeAvatar);
+const tmp=V(),tmp2=V(),mtx=new THREE.Matrix4();
+function ik(av,s,dt){const h=av.H[s],t=av.torso;
+h.grip+=(h.gripT-h.grip)*Math.min(1,dt*14);poseHand(h.hd,h.grip);
+const P=t.worldToLocal(av.sg.localToWorld(tmp.copy(h.w))),aim=t.worldToLocal(av.sg.localToWorld(tmp2.copy(h.aim)));
+if(!av.i){const an=V(s*2.4,2.4,3.4),E=P.clone().add(an.clone().sub(P).normalize().multiplyScalar(A2));span(h.ua,an,E);h.ej.position.copy(E);span(h.fa,E,P);
+const z=V().subVectors(aim,P).normalize(),y=V(0,1,0).addScaledVector(z,-z.y).normalize(),x=V().crossVectors(y,z);h.hd.position.copy(P);h.hd.quaternion.setFromRotationMatrix(mtx.makeBasis(x,y,z));return}
+const S=V(s*SH,5.05,.05),v=V().subVectors(P,S),d=cl(v.length(),.6,A1+A2-.02),dir=v.normalize();
+const ca=cl((A1*A1+d*d-A2*A2)/(2*A1*d),-1,1),sa=Math.sqrt(1-ca*ca);
+const pole=V(s*.7,-1,.45),n=pole.sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+const E=S.clone().addScaledVector(dir,A1*ca).addScaledVector(n,A1*sa),Wr=S.clone().addScaledVector(dir,d);
+h.sj.position.copy(S);span(h.ua,S,E);h.ej.position.copy(E);span(h.fa,E,Wr);
+const z=V().subVectors(aim,Wr);if(z.lengthSq()<1e-4)z.set(0,-1,-1);z.normalize();
+const fw=V().subVectors(Wr,E).normalize();z.lerp(fw,.25).normalize();
+let y=V(0,1,0).addScaledVector(z,-z.y);if(y.lengthSq()<1e-3)y.set(0,0,-1);y.normalize();const x=V().crossVectors(y,z);
+h.hd.position.copy(Wr);h.hd.quaternion.setFromRotationMatrix(mtx.makeBasis(x,y,z))}
+function upAvatar(av,dt,now){const t=av.torso;let need=0,yaw=0,act=0;
+[-1,1].forEach(s=>{const h=av.H[s],S0=V(s*SH,HIP.y+5.12,HIP.z);need=Math.max(need,(h.w.distanceTo(S0)-.84*(A1+A2))/2.6);
+if(h.active){act=1;yaw+=cl(-h.w.x*.05,-.28,.28)}});
+if(!av.i)need=0;av.lean+=(cl(need,0,.55)-av.lean)*Math.min(1,dt*5);av.yaw+=(yaw-av.yaw)*Math.min(1,dt*4);
+const br=Math.sin(now/1000*1.7+av.ph);t.rotation.set(-av.lean-.04+br*.006,av.yaw,0);av.body.scale.x=1+br*.01;
+t.updateMatrixWorld(true);ik(av,-1,dt);ik(av,1,dt);
+if(!av.i)return;
+/* where to look */
+const tu=G.turn,o=AV[tu];let tg;
+if(av.glance>0){av.glance-=dt;tg=av.gl}
+else{if(Math.random()<dt*.12){av.glance=1+Math.random()*1.5;const k=1+(Math.random()*3|0);av.gl=AV[k===av.i?0:k].head.getWorldPosition(V()).add(V(0,1,0))}
+const hs=[o.H[-1],o.H[1]].filter(h=>h.active);
+tg=hs.length?o.sg.localToWorld(hs[0].aim.clone()):(tu===av.i?toW(av.i,0,TOP+.6,4.1):o.sg.localToWorld(V(0,TOP+.6,3.9)))}
+av.lk.lerp(tg,Math.min(1,dt*5));
+const hp=av.head.localToWorld(V(0,.95,0)),lp=t.worldToLocal(av.lk.clone()),hl=t.worldToLocal(hp.clone()),dx=lp.x-hl.x,dy=lp.y-hl.y,dz=lp.z-hl.z;
+av.head.rotation.y=cl(Math.atan2(-dx,-dz),-1.1,1.1);av.head.rotation.x=cl(Math.atan2(dy,Math.hypot(dx,dz)),-.5,.35);
+av.blink-=dt;av.eyes.scale.y=av.blink<0?.12:1;if(av.blink<-.13)av.blink=2+Math.random()*4}
+/* --- deck, indicator, piles, melds --- */
+const pool=[];const deckM=k=>{while(pool.length<=k){const m=mkTile();m.userData.dec.visible=false;pool.push(m)}return pool[k]};
+let deckTop=null;
+const ringM=()=>{const r=new THREE.Mesh(new THREE.RingGeometry(.82,.95,48),new THREE.MeshBasicMaterial({color:0xf1c94b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-PI/2;sc.add(r);return r};
+const rings=[ringM(),ringM()];
+const pileXZ=[2.2,2.2],PS=1.35;
+const jit=id=>((id*37)%11-5)*.035;
+const ROWZ=2.75;
+function meldPoses(o,ms){let s=1;for(let tr=0;tr<8;tr++){const out=[];let r=0,x=null,ok=1;
+for(const m of ms){const w=m.ts.length*GAP*s;
+for(;;){const z=(o?ROWZ:2.3)-r*.52*s,hw=Math.min(2.55,z-.45);if(hw<w/2){ok=0;break}if(x===null)x=-hw;if(x+w<=hw+1e-6){m.ts.forEach((t,k)=>out.push([t,pose(o,x+(k+.5)*GAP*s,TOP+.065*s,z,qE(0,0,0),s)]));x+=w+.22*s;break}r++;x=null}
+if(!ok)break}if(ok)return out;s*=.86}return[]}
+function sync(){if(!G)return;const g=G;TG=new Map();
+g.rack.forEach((t,k)=>{if(t)TG.set(t.id,rackPose(0,k>=15?1:0,k%15-7))});
+for(let i=1;i<4;i++){const h=g.h[i],n=h.length,tp=Math.ceil(n/2);h.forEach((t,k)=>{const r=k<tp?0:1,c=r?k-tp:k,cnt=r?n-tp:tp;TG.set(t.id,rackPose(i,r,c-(cnt-1)/2))})}
+g.d.forEach((d,i)=>{const v=d.slice(-5);v.forEach((t,j)=>TG.set(t.id,{p:toW(i,pileXZ[0]+jit(t.id+3)*.4,TOP+.065*PS+j*.125*PS,pileXZ[1]+jit(t.id)*.4),q:qE(0,jit(t.id*7),0),s:PS}))});
+TG.set(g.ind.id,{p:V(.95,TOP+.065,.5),q:qE(0,.28,0),s:1});
+const by=[[],[],[],[]];g.table.forEach(m=>by[m.o].push(m));by.forEach((ms,o)=>meldPoses(o,ms).forEach(([t,p])=>TG.set(t.id,p)));
+/* deck stacks */
+const n=g.deck.length,ns=Math.ceil(n/5);pool.forEach(m=>m.visible=false);deckTop=null;
+for(let k=0;k<n;k++){const s=k/5|0,j=k%5,m=deckM(k),cols=Math.min(ns,6),row=s/6|0,col=s%6,rowCnt=row<(ns/6|0)?6:ns-row*6;
+m.visible=true;m.position.set((col-(Math.min(rowCnt,cols)-1)/2)*.38-.25,TOP+.065+j*.125,-.45-row*.5);m.quaternion.copy(qDown);
+if(k==n-1)deckTop={p:m.position.clone(),q:qDown.clone(),s:1}}
+const dr=!g.over&&!g.turn&&g.phase=='draw'&&!A.busy;rings[0].visible=dr&&n>0;rings[0].position.set(-.25,TOP+.02,-.45);
+const p3=toW(3,pileXZ[0],TOP+.02,pileXZ[1]);rings[1].visible=dr&&g.d[3].length>0;rings[1].position.copy(p3);
+/* textures for visible tiles */
+const all=g.deck.concat(g.rack.filter(Boolean),...g.h,...g.d,[g.ind],...g.table.map(m=>m.ts));all.forEach(t=>{if(TG.has(t.id))tileMesh(t)})}
+let dealT=0;
+const ZERO=V(-.25,TOP+.6,-.45);
+function upTiles(dt){const k=1-Math.exp(-dt*11);
+for(const[id,m]of TM){if(m.userData.fly)continue;const p=TG.get(id);
+if(!p){m.visible=false;continue}
+if(!m.visible){m.visible=true;if(dealT>0){m.position.copy(ZERO);m.quaternion.copy(qDown);m.userData.wait=Math.random()*.9}else{m.position.copy(p.p);m.quaternion.copy(p.q);m.scale.setScalar(p.s);continue}}
+if(m.userData.wait>0){m.userData.wait-=dt;continue}
+m.position.lerp(p.p,k);m.quaternion.slerp(p.q,k);m.scale.setScalar(m.scale.x+(p.s-m.scale.x)*k)}}
+/* --- tween engine --- */
+let TWS=[];const chain=[];
+const tween=(d,fn)=>new Promise(res=>TWS.push({t:0,d:Math.max(.001,d*SPD),fn,res}));
+const wait=d=>tween(d,()=>{});
+const cen=ps=>{const c=V();ps.forEach(p=>c.add(p));return c.divideScalar(ps.length||1)};
+function moveHand(av,s,w,aim,d,arc){const h=av.H[s],tok=++h.tok,w0=h.w.clone(),a0=h.aim.clone();
+return tween(d,u=>{if(tok!==h.tok)return;const e=ease(u);h.w.lerpVectors(w0,w,e);h.w.y+=Math.sin(PI*u)*arc;h.aim.lerpVectors(a0,aim,e)}).then(()=>tok)}
+function home(av,s){const h=av.H[s];h.gripT=0;moveHand(av,s,h.rest.w,h.rest.aim,.55,.25).then(tok=>{if(tok===h.tok)h.active=0})}
+const OFF=s=>V(s*.1,1.02,.62);
+async function job(i,ts,mut,o,gen){if(gen!==A.gen)return;const av=AV[i];
+ts.forEach(t=>{const m=tileMesh(t);m.userData.fly=1;if(!m.visible&&deckTop){m.position.copy(deckTop.p);m.quaternion.copy(deckTop.q);m.scale.setScalar(1);m.visible=true}});
+const src=ts.map(t=>{const m=tileMesh(t);return{p:m.position.clone(),q:m.quaternion.clone(),s:m.scale.x}});
+const cL=av.sg.worldToLocal(cen(src.map(s=>s.p)));const s=cL.x<-.7?-1:1,h=av.H[s],off=OFF(s);h.active=1;
+await moveHand(av,s,cL.clone().add(off),cL.clone(),o.quick?.3:.45,.45);if(gen!==A.gen)return;
+h.gripT=1;await wait(.1);if(gen!==A.gen)return;
+if(!o.early&&mut)mut();sync();
+const dst=ts.map(t=>TG.get(t.id)),tok=++h.tok,hi=o.quick?.35:.75;
+await tween(o.quick?.38:.62,u=>{const e=ease(u),pts=[];
+ts.forEach((t,k)=>{const m=tileMesh(t),a=src[k],D=dst[k];if(!D)return;m.position.lerpVectors(a.p,D.p,e);m.position.y+=Math.sin(PI*u)*hi;
+m.quaternion.copy(a.q).slerp(D.q,e);m.scale.setScalar(a.s+(D.s-a.s)*e);pts.push(m.position)});
+if(tok!==h.tok||!pts.length)return;const c=av.sg.worldToLocal(cen(pts));h.w.copy(c).add(off);h.aim.copy(c)});
+ts.forEach(t=>{const m=tileMesh(t);m.userData.fly=0});if(gen!==A.gen)return;
+h.gripT=0;await wait(.06);home(av,s)}
+A.carry=(i,ts,mut,o={})=>{const gen=A.gen;if(o.lock)A.busy++;
+if(o.early){ts.forEach(t=>{const m=tileMesh(t);m.userData.fly=1;if(!m.visible&&deckTop){m.position.copy(deckTop.p);m.quaternion.copy(deckTop.q);m.scale.setScalar(1);m.visible=true}});mut&&mut()}
+const p=(chain[i]||Promise.resolve()).then(()=>job(i,ts,mut,o,gen)).catch(e=>console.error(e)).then(()=>{if(o.lock&&gen===A.gen){A.busy=Math.max(0,A.busy-1);render()}});
+chain[i]=p;return p};
+A.think=async i=>{const gen=A.gen;await wait(.35+Math.random()*.4);if(gen!==A.gen)return;
+const h=G.h[i];if(Math.random()<.55&&h.length>4){const t=h[Math.random()*h.length|0],b=Math.random()*h.length|0;
+await A.carry(i,[t],()=>{const k=h.indexOf(t);if(k<0)return;h.splice(k,1);h.splice(b,0,t);sync()},{quick:1})}
+if(gen===A.gen)await wait(.15)};
+A.reset=()=>{A.busy=0;A.gen++;TWS=[];chain.length=0;for(const[,m]of TM){m.userData.fly=0;m.visible=false;m.userData.wait=0}dealT=1.6;
+AV.forEach(av=>[-1,1].forEach(s=>{const h=av.H[s];h.tok++;h.active=0;h.gripT=0;h.w.copy(h.rest.w);h.aim.copy(h.rest.aim)}))};
+/* --- camera & labels --- */
+const camP=V(),camL=V();let asp=2;
+const fit=()=>{const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h);asp=w/h;cam.aspect=asp;
+const ex=Math.max(0,1.75/asp-1);cam.fov=cl(62+ex*10,62,76);cam.updateProjectionMatrix();
+camP.set(0,13.8+ex*3,8+ex*5);camL.set(0,8.65-ex*.8,-.57)};
+new ResizeObserver(fit).observe(el);fit();
+const labs=[1,2,3].map(i=>$('#l'+i));
+/* --- picking --- */
+const rc=new THREE.Raycaster(),mv=new THREE.Vector2();
+R.domElement.addEventListener('pointerdown',e=>{const b=R.domElement.getBoundingClientRect();
+mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);rc.setFromCamera(mv,cam);
+const pm=new Map();G.d.forEach((d,i)=>d.slice(-5).forEach(t=>{const m=TM.get(t.id);if(m&&m.visible)pm.set(m,i)}));
+const obs=pool.filter(m=>m.visible).concat([...pm.keys()],rings);
+const hit=rc.intersectObjects(obs,true)[0];if(!hit)return;let o=hit.object;while(o.parent&&o.parent!==sc)o=o.parent;
+if(o===rings[1])doDisc();else if(pm.has(o))showPile(pm.get(o));else doDeck()});
+R.domElement.addEventListener('pointermove',e=>{const b=R.domElement.getBoundingClientRect();mv.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);rc.setFromCamera(mv,cam);
+const obs=pool.filter(m=>m.visible);G.d.forEach(d=>d.slice(-5).forEach(t=>{const m=TM.get(t.id);if(m&&m.visible)obs.push(m)}));R.domElement.classList.toggle('pt',rc.intersectObjects(obs,true).length>0)});
+sc.updateMatrixWorld(true);
+T={up:sync};
+let last=0;
+(function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000||0,.05);last=now;if(dealT>0)dealT-=dt;
+const cur=TWS;TWS=[];const keep=[];for(const tw of cur){tw.t+=dt;const u=Math.min(1,tw.t/tw.d);tw.fn(u);if(u>=1)tw.res();else keep.push(tw)}TWS=keep.concat(TWS);
+upTiles(dt);AV.forEach(av=>upAvatar(av,dt,now));
+const pu=.5+.4*Math.sin(now/260);rings.forEach(r=>r.material.opacity=pu);
+cam.position.set(camP.x+(SPD<1?0:Math.sin(now/5200)*.35),camP.y+(SPD<1?0:Math.sin(now/3700)*.12),camP.z);cam.lookAt(camL);
+R.render(sc,cam);
+const W2=el.clientWidth,H2=el.clientHeight;labs.forEach((l,k)=>{const p=AV[k+1].head.localToWorld(V(0,2.35,0)).project(cam);
+l.style.left=cl((p.x+1)/2*W2,50,W2-50)+'px';l.style.top=cl((1-p.y)/2*H2,26,H2-4)+'px'})})(0);
+}catch(err){console.error(err);T=null;$('#scene').style.display='none'}}
+const up3=()=>T&&T.up();
+start(1);init3d();A.reset();up3();
+</script></body></html>
